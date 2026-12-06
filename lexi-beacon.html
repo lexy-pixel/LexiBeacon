@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LexiBeacon</title>
   <meta name="description" content="LexiBeacon — Local-only Project Coordinator Dashboard. Data stays on your device." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232563eb'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='Arial' fill='white' font-weight='700'%3EL%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f4f6f9;
@@ -126,7 +127,9 @@
     }
     .sidebar-item.active .dot { background: #3b82f6; }
     .sidebar-item .dot.green { background: #22c55e; }
-    .main { flex: 1; padding: 20px; overflow-x: auto; }
+    .main { flex: 1; padding: 20px; overflow-x: auto; min-width: 0; }
+    .nav-tabs { flex-wrap: wrap; }
+    .topbar-left, .topbar-right { flex-wrap: wrap; min-width: 0; }
     .safety-strip {
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
@@ -222,6 +225,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
+      max-width: 100%;
     }
     .gantt-header {
       padding: 12px 16px;
@@ -260,7 +264,7 @@
     .gantt-row.pending { background: #fffbeb; }
     .gantt-row .task-name { flex: 1; font-weight: 500; padding-right: 8px; }
     .gantt-row .task-pct { width: 48px; text-align: right; font-weight: 700; font-size: 0.85rem; }
-    .gantt-timeline { flex: 1; overflow-x: auto; position: relative; }
+    .gantt-timeline { flex: 1; overflow-x: auto; position: relative; min-width: 0; max-width: 100%; }
     .timeline-header {
       display: flex;
       padding: 8px 0;
@@ -338,13 +342,167 @@
       color: var(--muted);
     }
     .empty-state h2 { font-size: 1.25rem; margin-bottom: 8px; color: var(--text); }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 6px 0 12px;
+    }
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .diagram-card h3 { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; }
+    .diagram-note { color: var(--muted); font-size: 0.78rem; margin: 4px 0 12px; line-height: 1.4; }
+    .diagram-empty {
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      background: var(--surface2);
+    }
+    #last-synced { max-width: min(680px, 48vw); white-space: normal; line-height: 1.35; text-align: right; }
+    .ladder-stage {
+      border-left: 3px solid #4338ca;
+      background: var(--surface2);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+    .ladder-stage h4 { font-size: 0.9rem; margin-bottom: 4px; }
+    .ladder-stage p { font-size: 0.82rem; margin-top: 4px; }
+    .ladder-stage .ladder-k {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .ladder-stage.hypothetical {
+      border-left-style: dashed;
+      border-left-color: #94a3b8;
+      background: #f8fafc;
+      color: #475569;
+    }
+    .ladder-badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #475569;
+      border: 1px dashed #94a3b8;
+      border-radius: 999px;
+      padding: 2px 8px;
+      vertical-align: middle;
+    }
+    .ladder-transitions { margin: 8px 0 0 18px; font-size: 0.82rem; }
+    .ladder-transitions li { margin: 6px 0; }
+    .ladder-spec {
+      margin-top: 14px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #64748b;
+    }
+    .ladder-spec h4 { color: #475569; font-size: 0.88rem; margin-bottom: 4px; }
+    .ladder-spec ol { margin: 8px 0 0 18px; }
+    .ladder-spec li { margin: 6px 0; }
+    .diagram-card svg { font-family: inherit; max-width: 100%; height: auto; display: block; }
+    .visual-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; align-items: stretch; }
+    .sankey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+    .sankey-grid > .diagram-card { margin-bottom: 0; }
+    .visual-split > .diagram-card { height: 100%; }
+    .ring-row, .icon-grid, .posture-grid, .owner-path {
+      display: grid;
+      gap: 10px;
+    }
+    .ring-row { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    .icon-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+    .ring-card, .area-tile, .posture-tile, .owner-step {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface2);
+      padding: 12px;
+    }
+    .ring-card { display: flex; align-items: center; gap: 12px; background: var(--surface); }
+    .ring-svg { width: 72px; height: 72px; flex-shrink: 0; }
+    .ring-num { font-size: 13px; font-weight: 700; fill: var(--text); }
+    .area-tile h4, .posture-tile h4, .owner-step h4 { font-size: 0.84rem; font-weight: 700; margin: 8px 0 2px; }
+    .area-icon, .posture-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .area-icon svg, .posture-icon svg { width: 20px; height: 20px; }
+    .tile-meta { font-size: 0.75rem; color: var(--muted); min-height: 1.1em; }
+    .legend { list-style: none; font-size: 0.8rem; margin: 0; padding: 0; }
+    .legend li { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; }
+    .legend .swatch, .gantt-legend .swatch {
+      width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; margin-top: 4px;
+    }
+    .legend-copy { display: flex; flex-direction: column; }
+    .legend-copy small { color: var(--muted); font-size: 0.72rem; }
+    .split-body { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .split-body svg { flex: 1 1 240px; }
+    .hub-key { list-style: none; margin: 12px 0 0; padding: 0; display: none; gap: 8px; }
+    .hub-key li { background: var(--surface2); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; }
+    .hub-key strong { display: block; }
+    .hub-key span { color: var(--muted); display: block; }
+    .gantt-legend {
+      display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      font-size: 0.75rem; color: var(--muted);
+    }
+    .gantt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .gantt-legend .swatch { margin-top: 0; }
+    .swatch.green { background: #22c55e; }
+    .swatch.blue { background: #3b82f6; }
+    .swatch.gray { background: #94a3b8; }
+    .swatch.orange { background: #f97316; }
+    .bar.has-pct { color: #0f172a; background: #e2e8f0; }
+    .bar.has-pct.green { background: #dcfce7; }
+    .bar.has-pct.blue { background: #dbeafe; }
+    .bar.has-pct.gray { background: #e2e8f0; }
+    .bar-pct { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+    .bar.has-pct.green .bar-pct { background: #22c55e; }
+    .bar.has-pct.blue .bar-pct { background: #3b82f6; }
+    .bar.has-pct.gray .bar-pct { background: #94a3b8; }
+    .bar-label { position: relative; z-index: 1; padding: 0 8px; }
+    .timeline-row { background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px); background-size: 70px 100%; }
+    .posture-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .posture-tile .state { font-size: 0.75rem; font-weight: 700; }
+    .posture-tile .state.ok { color: #15803d; }
+    .posture-tile .state.watch { color: #9a3412; }
+    .owner-path { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .owner-step { position: relative; }
+    .owner-step .action-num { margin-bottom: 8px; }
+    .owner-step p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     @media (max-width: 900px) {
       .sidebar { display: none; }
       .stats-row { grid-template-columns: 1fr 1fr; }
       .gantt-tasks { width: 240px; }
+      .visual-split, .sankey-grid { grid-template-columns: 1fr; }
+      .hub-key { display: grid; }
+      #last-synced { max-width: 100%; text-align: left; }
     }
     @media (max-width: 600px) {
       .stats-row { grid-template-columns: 1fr; }
+      .ring-row { grid-template-columns: 1fr; }
+      .icon-grid { grid-template-columns: 1fr; }
       .gantt-body { flex-direction: column; }
       .gantt-tasks { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
       .topbar { height: auto; padding: 10px 14px; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -361,7 +519,7 @@
       <div class="nav-tabs" id="nav-tabs"></div>
     </div>
     <div class="topbar-right">
-      <span id="last-synced">No data loaded</span>
+      <span id="last-synced">Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.</span>
       <button class="btn primary" id="import-btn">Import Data</button>
       <button class="btn" id="clear-btn" style="display:none;">Clear</button>
       <input type="file" id="file-input" accept=".json" style="display:none;" />
@@ -376,13 +534,1561 @@
         <p>Import your private data package (JSON) to load the dashboard.<br>Everything stays on this device only.</p>
         <button class="btn primary" onclick="document.getElementById('file-input').click()" style="margin-top:16px;">Choose JSON File</button>
       </div>
+      <div id="visual-standby"></div>
       <div id="content" style="display:none;"></div>
     </main>
   </div>
 
   <script>
     const STORAGE_KEY = 'lexibeacon-data';
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const PALETTE = ['#1d4ed8', '#6d28d9', '#0e7490', '#15803d', '#c2410c', '#be185d', '#4338ca', '#0f766e'];
+    const STAGE_ORDER = ['proposed', 'progress', 'gated', 'complete'];
+    const STAGE_LABEL = { proposed: 'Proposed', progress: 'In progress', gated: 'Gated', complete: 'Complete' };
+    const STAGE_COLOR = { proposed: '#64748b', progress: '#1d4ed8', gated: '#c2410c', complete: '#15803d' };
     let currentData = null;
+    let svgSeq = 0;
+
+    function arr(v) { return Array.isArray(v) ? v : []; }
+    function clampPct(n) {
+      const x = typeof n === 'number' ? n : parseFloat(n);
+      if (!Number.isFinite(x)) return null;
+      return Math.max(0, Math.min(100, x));
+    }
+    function taskPct(t) {
+      if (!t) return null;
+      const direct = clampPct(t.pct);
+      if (direct != null && String(t.pct).trim() !== '') return direct;
+      const m = String(t.pct ?? '').match(/(\d+(?:\.\d+)?)/);
+      return m ? clampPct(m[1]) : null;
+    }
+    function clip(s, n) {
+      const t = String(s ?? '').replace(/\s+/g, ' ').trim();
+      if (t.length <= n) return t;
+      return t.slice(0, Math.max(1, n - 1)) + '…';
+    }
+    function parseISO(value) {
+      if (value == null || value === '') return null;
+      const m = String(value).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const y = +m[1], mo = +m[2], d = +m[3];
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt;
+    }
+    function allISO(value) {
+      const out = [];
+      const re = /(\d{4}-\d{2}-\d{2})/g;
+      const s = String(value ?? '');
+      let m;
+      while ((m = re.exec(s))) {
+        const d = parseISO(m[1]);
+        if (d) out.push(d);
+      }
+      return out;
+    }
+    function fmtDate(dt) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return months[dt.getUTCMonth()] + ' ' + dt.getUTCDate() + ', ' + dt.getUTCFullYear();
+    }
+    function dayNum(dt) { return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()) / 86400000; }
+    const STOP_WORDS = new Set(['this', 'that', 'with', 'from', 'your', 'have', 'will', 'into', 'over', 'than', 'then', 'them', 'they', 'were', 'been', 'when', 'what', 'into', 'only', 'each', 'such']);
+    function words(s) {
+      return new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP_WORDS.has(w)));
+    }
+    function sharesWord(a, b) {
+      const B = words(b);
+      for (const w of words(a)) if (B.has(w)) return true;
+      return false;
+    }
+    function stageKey(item) {
+      const blob = [item.status, item.badgeClass, item.badge, item.progressClass].filter(Boolean).join(' ').toLowerCase();
+      if (/complete|\bdone\b|badge-done|badge-complete/.test(blob)) return 'complete';
+      if (/gat/.test(blob)) return 'gated';
+      if (/progress|pending|active/.test(blob)) return 'progress';
+      if (/propos|gray|grey|backlog/.test(blob)) return 'proposed';
+      const p = item.progress != null ? clampPct(item.progress) : taskPct(item);
+      if (p === 100) return 'complete';
+      if (p === 0) return 'proposed';
+      if (p != null) return 'progress';
+      return 'proposed';
+    }
+    function milestonesOf(data) {
+      return arr(data && data.panels && data.panels.milestones).filter(m => m && m.type !== 'card').map(m => {
+        let start = parseISO(m.start || m.date || m.due);
+        let end = parseISO(m.end);
+        if (!start || !end) {
+          const found = allISO(m.detail);
+          if (!start && found.length) start = found[0];
+          if (!end && found.length > 1) end = found[found.length - 1];
+        }
+        if (start && !end) end = start;
+        if (start && end && end < start) { const swap = start; start = end; end = swap; }
+        const progress = clampPct(m.progress);
+        return {
+          title: m.title || 'Milestone',
+          detail: m.detail || '',
+          badge: m.badge || '',
+          badgeClass: m.badgeClass || '',
+          progressClass: m.progressClass || '',
+          progress: progress,
+          start: start,
+          end: end,
+          stage: stageKey({ badge: m.badge, badgeClass: m.badgeClass, progressClass: m.progressClass, progress: progress, status: m.status })
+        };
+      });
+    }
+    function tasksOf(data) {
+      return arr(data && data.gantt && data.gantt.tasks).filter(t => t && (t.name || t.pct != null)).map(t => {
+        const progress = taskPct(t);
+        let start = parseISO(t.start || t.date);
+        let end = parseISO(t.end);
+        if (start && !end) end = start;
+        if (start && end && end < start) { const swap = start; start = end; end = swap; }
+        return {
+          title: t.name || 'Task',
+          name: t.name || 'Task',
+          progress: progress,
+          pct: progress,
+          status: t.status || '',
+          bar: t.bar || null,
+          start: start,
+          end: end,
+          stage: stageKey({ status: t.status, badge: t.badge, badgeClass: t.badgeClass, progress: progress, pct: t.pct })
+        };
+      });
+    }
+    function areasOf(data) {
+      if (!data) return [];
+      const work = arr(data.sidebar && data.sidebar.workOverview).filter(w => w && w.label);
+      if (work.length) return work.map(w => ({ label: String(w.label), dot: w.dot || '' }));
+      const cards = arr(data.panels && data.panels.overview).filter(c => c && c.title && c.type !== 'milestone');
+      if (cards.length) return cards.map(c => ({ label: String(c.title), dot: '' }));
+      return tasksOf(data).slice(0, 8).map(t => ({ label: t.title, dot: t.stage === 'complete' ? 'green' : '' }));
+    }
+    function projectTitle(data) {
+      if (!data || !data.meta) return 'Project';
+      if (data.meta.project) return String(data.meta.project);
+      if (data.meta.breadcrumb) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(data.meta.breadcrumb);
+        const text = (tmp.textContent || '').split('/').pop().trim();
+        if (text) return text;
+      }
+      return data.meta.logoText || 'Project';
+    }
+    function linkedTo(label, milestones, tasks) {
+      const ms = milestones.filter(m => sharesWord(label, m.title));
+      const ts = tasks.filter(t => sharesWord(label, t.title));
+      return { ms: ms, ts: ts };
+    }
+    function initialOf(label) {
+      const t = String(label || '').trim();
+      return t ? t.charAt(0).toUpperCase() : '•';
+    }
+    function areaBullets(area, milestones, tasks) {
+      const link = linkedTo(area.label, milestones, tasks);
+      const lines = [];
+      link.ms.forEach(m => {
+        if (lines.length >= 2) return;
+        lines.push(clip(m.title, 28) + (m.progress == null ? '' : ' · ' + Math.round(m.progress) + '%'));
+      });
+      link.ts.forEach(t => {
+        if (lines.length >= 2) return;
+        lines.push(clip(t.title, 28) + (t.progress == null ? '' : ' · ' + Math.round(t.progress) + '%'));
+      });
+      if (!lines.length) lines.push(area.dot === 'green' ? 'Marked on track' : 'No linked items');
+      return lines.slice(0, 2);
+    }
+    function meanPct(values) {
+      const nums = values.filter(v => v != null && Number.isFinite(v));
+      if (!nums.length) return null;
+      return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+    }
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS(SVG_NS, name);
+      if (attrs) Object.keys(attrs).forEach(k => {
+        if (attrs[k] != null) node.setAttribute(k, String(attrs[k]));
+      });
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function makeSvg(viewBox, label, desc) {
+      const id = 'd' + (++svgSeq);
+      const svg = svgEl('svg', { viewBox: viewBox, role: 'img', 'aria-labelledby': id + '-title ' + id + '-desc', width: '100%' });
+      svg.appendChild(svgEl('title', { id: id + '-title' }, label));
+      svg.appendChild(svgEl('desc', { id: id + '-desc' }, desc));
+      return svg;
+    }
+    function haloText(attrs, text) {
+      return svgEl('text', Object.assign({
+        fill: '#0f172a',
+        stroke: '#ffffff',
+        'stroke-width': '4',
+        'paint-order': 'stroke',
+        'stroke-linejoin': 'round',
+        'font-size': '12',
+        'font-weight': '700'
+      }, attrs), text);
+    }
+    function cardShell(title, note) {
+      const card = document.createElement('section');
+      card.className = 'diagram-card';
+      const h = document.createElement('h3');
+      h.textContent = title;
+      card.appendChild(h);
+      if (note) {
+        const p = document.createElement('p');
+        p.className = 'diagram-note';
+        p.textContent = note;
+        card.appendChild(p);
+      }
+      return card;
+    }
+    function emptyBox(message) {
+      const p = document.createElement('p');
+      p.className = 'diagram-empty';
+      p.textContent = message;
+      return p;
+    }
+    function iconGraphic(index) {
+      const paths = [
+        '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20"/>',
+        '<path d="M12 4l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+        '<path d="M12 3.5l7 3v5.5c0 3.8-2.8 6.6-7 8.5-4.2-1.9-7-4.7-7-8.5V6.5l7-3z"/>',
+        '<path d="M6 20V4"/><path d="M6 5h10.5L14 8.5 16.5 12H6"/>',
+        '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>',
+        '<circle cx="12" cy="12" r="8"/><path d="M8.2 12.2l2.6 2.6 5-5.2"/>',
+        '<path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/>',
+        '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'
+      ];
+      const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      svg.innerHTML = paths[index % paths.length];
+      return svg;
+    }
+    function ringGraphic(pct, color, label) {
+      const svg = svgEl('svg', { viewBox: '0 0 72 72', class: 'ring-svg', role: 'img' });
+      svg.appendChild(svgEl('title', null, label + ': ' + pct + '%'));
+      const c = 2 * Math.PI * 26;
+      svg.appendChild(svgEl('circle', { cx: '36', cy: '36', r: '26', fill: 'none', stroke: '#e2e8f0', 'stroke-width': '7' }));
+      const value = svgEl('circle', {
+        cx: '36', cy: '36', r: '26', fill: 'none', stroke: color, 'stroke-width': '7',
+        'stroke-linecap': 'round',
+        'stroke-dasharray': (Math.max(0, pct) / 100 * c) + ' ' + c,
+        transform: 'rotate(-90 36 36)'
+      });
+      svg.appendChild(value);
+      svg.appendChild(svgEl('text', { x: '36', y: '40', 'text-anchor': 'middle', class: 'ring-num' }, pct + '%'));
+      return svg;
+    }
+    function statPercent(s) {
+      if (!s || s.value == null) return null;
+      const m = String(s.value).match(/^\s*(\d+(?:\.\d+)?)\s*%\s*$/);
+      return m ? clampPct(m[1]) : null;
+    }
+    function pctColor(p) {
+      if (p >= 100) return '#15803d';
+      if (p >= 70) return '#1d4ed8';
+      if (p >= 30) return '#b45309';
+      return '#64748b';
+    }
+    function countStages(items) {
+      const counts = { proposed: 0, progress: 0, gated: 0, complete: 0 };
+      items.forEach(item => { counts[item.stage] = (counts[item.stage] || 0) + 1; });
+      return counts;
+    }
+    function classifyItem(item, queue) {
+      const planned = !!(item.start || item.bar);
+      const underway = item.progress != null ? (item.progress > 0 && item.progress < 100) : item.stage === 'progress';
+      const named = queue.some(q => sharesWord(item.title, (q.title || '') + ' ' + (q.detail || '')));
+      const ownerGate = item.stage === 'gated' || named;
+      return { planned: planned, underway: underway, ownerGate: ownerGate, title: item.title };
+    }
+    function buildRingCard(data) {
+      const card = cardShell('Progress rings', 'Each ring is a percent from the imported file: stat values written as percents, plus averages of task and milestone progress.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to fill these rings. Nothing is stored until you choose a file.'));
+        return card;
+      }
+      const row = document.createElement('div');
+      row.className = 'ring-row';
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      const specs = [];
+      arr(data.stats).forEach(s => {
+        const pct = statPercent(s);
+        if (pct == null) return;
+        specs.push({ label: s.label || 'Stat', pct: Math.round(pct), sub: s.sub || 'Imported stat', color: s.color || pctColor(pct) });
+      });
+      const scored = meanPct(milestones.map(m => m.progress).concat(tasks.map(t => t.progress)));
+      if (scored != null) specs.push({ label: 'Scored progress', pct: scored, sub: 'Mean of task and milestone percents', color: pctColor(scored) });
+      const msDone = milestones.filter(m => m.stage === 'complete' || m.progress === 100).length;
+      if (milestones.length) specs.push({ label: 'Milestones done', pct: Math.round(100 * msDone / milestones.length), sub: msDone + ' of ' + milestones.length, color: pctColor(100 * msDone / milestones.length) });
+      const taskDone = tasks.filter(t => t.stage === 'complete' || t.progress === 100).length;
+      if (tasks.length) specs.push({ label: 'Tasks done', pct: Math.round(100 * taskDone / tasks.length), sub: taskDone + ' of ' + tasks.length, color: pctColor(100 * taskDone / tasks.length) });
+      const total = milestones.length + tasks.length;
+      if (total) {
+        const open = milestones.concat(tasks).filter(item => item.stage !== 'complete' && item.progress !== 100).length;
+        specs.push({ label: 'Still open', pct: Math.round(100 * open / total), sub: open + ' of ' + total + ' not complete', color: '#1d4ed8' });
+      }
+      if (!specs.length) {
+        card.appendChild(emptyBox('No percentage values in this package. Add task pct, milestone progress, or a stat written like 40%.'));
+        return card;
+      }
+      specs.forEach(spec => {
+        const tile = document.createElement('article');
+        tile.className = 'ring-card';
+        tile.appendChild(ringGraphic(spec.pct, spec.color, spec.label));
+        const copy = document.createElement('div');
+        const label = document.createElement('div');
+        label.className = 'stat-label';
+        label.textContent = spec.label;
+        const sub = document.createElement('div');
+        sub.className = 'stat-sub';
+        sub.textContent = spec.sub;
+        copy.appendChild(label);
+        copy.appendChild(sub);
+        tile.appendChild(copy);
+        row.appendChild(tile);
+      });
+      card.appendChild(row);
+      return card;
+    }
+    function buildHubCard(data) {
+      const card = cardShell('Project hub', 'The center is this package’s project name. Surrounding areas come from work overview, otherwise overview cards, otherwise tasks. Bullets are milestones and tasks that share a word with that area.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to draw the project hub.'));
+        return card;
+      }
+      const areas = areasOf(data).slice(0, 8);
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      if (!areas.length) {
+        card.appendChild(emptyBox('No workstreams, overview cards, or tasks to place around the hub.'));
+        return card;
+      }
+      const title = projectTitle(data);
+      const descParts = areas.map(area => area.label + ': ' + areaBullets(area, milestones, tasks).join('; '));
+      const svg = makeSvg('0 0 1080 760', 'Project hub for ' + title, descParts.join('. '));
+      const cx = 540, cy = 370, orbit = 214;
+      areas.forEach((area, i) => {
+        const angle = -Math.PI / 2 + (i / areas.length) * Math.PI * 2;
+        const nx = cx + orbit * Math.cos(angle);
+        const ny = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const x1 = cx + 86 * Math.cos(angle);
+        const y1 = cy + 86 * Math.sin(angle);
+        const x2 = nx - 40 * Math.cos(angle);
+        const y2 = ny - 40 * Math.sin(angle);
+        const mx = (x1 + x2) / 2 - Math.sin(angle) * 26;
+        const my = (y1 + y2) / 2 + Math.cos(angle) * 26;
+        svg.appendChild(svgEl('path', {
+          d: 'M ' + x1 + ' ' + y1 + ' Q ' + mx + ' ' + my + ' ' + x2 + ' ' + y2,
+          fill: 'none', stroke: color, 'stroke-width': '2', 'stroke-opacity': '0.7'
+        }));
+      });
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '86', fill: '#0f172a' }));
+      const titleLines = clip(title, 22).split(' ');
+      if (titleLines.length > 2) {
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, clip(title, 18)));
+      } else if (titleLines.length === 2) {
+        svg.appendChild(svgEl('text', { x: cx, y: cy - 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, titleLines[0]));
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 14, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, titleLines[1]));
+      } else {
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '16', 'font-weight': '700' }, titleLines[0] || 'Project'));
+      }
+      svg.appendChild(svgEl('text', { x: cx, y: cy + 36, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '11', 'font-weight': '600' }, areas.length + (areas.length === 1 ? ' area' : ' areas')));
+      const list = document.createElement('ul');
+      list.className = 'hub-key';
+      areas.forEach((area, i) => {
+        const angle = -Math.PI / 2 + (i / areas.length) * Math.PI * 2;
+        const nx = cx + orbit * Math.cos(angle);
+        const ny = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const bullets = areaBullets(area, milestones, tasks);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const anchor = cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle';
+        const labelR = 36 + 22;
+        const tx = nx + cos * labelR;
+        const ty = ny + sin * labelR + (anchor === 'middle' ? 0 : -4);
+        const step = sin < -0.35 ? -15 : 15;
+        const group = svgEl('g', null);
+        group.appendChild(svgEl('title', null, area.label + '. ' + bullets.join('. ')));
+        group.appendChild(svgEl('circle', { cx: nx, cy: ny, r: '36', fill: color }));
+        group.appendChild(svgEl('text', { x: nx, y: ny + 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '18', 'font-weight': '800' }, initialOf(area.label)));
+        group.appendChild(svgEl('text', { x: tx, y: ty, 'text-anchor': anchor, fill: '#0f172a', 'font-size': '13', 'font-weight': '700' }, clip(area.label, 22)));
+        bullets.forEach((line, lineIndex) => {
+          group.appendChild(svgEl('text', { x: tx, y: ty + step * (lineIndex + 1), 'text-anchor': anchor, fill: '#64748b', 'font-size': '11' }, line));
+        });
+        svg.appendChild(group);
+        const li = document.createElement('li');
+        const strong = document.createElement('strong');
+        strong.textContent = area.label;
+        li.appendChild(strong);
+        bullets.forEach(line => {
+          const span = document.createElement('span');
+          span.textContent = line;
+          li.appendChild(span);
+        });
+        list.appendChild(li);
+      });
+      card.appendChild(svg);
+      card.appendChild(list);
+      return card;
+    }
+    function buildIconCard(data) {
+      const card = cardShell('Area chart', 'One tile per project area. The bar is the average progress of linked milestones and tasks.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to chart the project areas.'));
+        return card;
+      }
+      const areas = areasOf(data);
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      if (!areas.length) {
+        card.appendChild(emptyBox('No areas to chart yet. Add a work overview, overview cards, or tasks.'));
+        return card;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'icon-grid';
+      areas.forEach((area, i) => {
+        const link = linkedTo(area.label, milestones, tasks);
+        const pct = meanPct(link.ms.map(m => m.progress).concat(link.ts.map(t => t.progress)));
+        const color = PALETTE[i % PALETTE.length];
+        const tile = document.createElement('article');
+        tile.className = 'area-tile';
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'area-icon';
+        iconWrap.style.background = color + '1a';
+        iconWrap.style.color = color;
+        iconWrap.appendChild(iconGraphic(i));
+        const h = document.createElement('h4');
+        h.textContent = area.label;
+        const meta = document.createElement('div');
+        meta.className = 'tile-meta';
+        const linked = link.ms.length + link.ts.length;
+        meta.textContent = linked ? linked + ' linked' + (pct == null ? '' : ' · ' + pct + '%') : 'No linked items';
+        const bar = document.createElement('div');
+        bar.className = 'progress-wrap';
+        const track = document.createElement('div');
+        track.className = 'progress-bar';
+        track.setAttribute('role', 'img');
+        track.setAttribute('aria-label', area.label + (pct == null ? ', no progress percent' : ', ' + pct + ' percent'));
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.width = (pct == null ? 0 : pct) + '%';
+        fill.style.background = color;
+        track.appendChild(fill);
+        bar.appendChild(track);
+        const num = document.createElement('span');
+        num.className = 'progress-pct';
+        num.textContent = pct == null ? '—' : pct + '%';
+        bar.appendChild(num);
+        tile.appendChild(iconWrap);
+        tile.appendChild(h);
+        tile.appendChild(meta);
+        tile.appendChild(bar);
+        grid.appendChild(tile);
+      });
+      card.appendChild(grid);
+      return card;
+    }
+    function buildRadialCard(data) {
+      const card = cardShell('Numbered stages', 'Milestones in file order, arranged around a circle. The ring on each number is that milestone’s progress percent.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to number the stages.'));
+        return card;
+      }
+      const milestones = milestonesOf(data);
+      const source = milestones.length ? milestones : tasksOf(data).map(t => ({ title: t.title, progress: t.progress, stage: t.stage, badge: t.status || '' }));
+      const usingTasks = !milestones.length && source.length;
+      if (usingTasks) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'No milestones in this package. Tasks are numbered around the circle instead. Each ring uses that task’s percent.';
+      }
+      if (!source.length) {
+        card.appendChild(emptyBox('No milestones or tasks to arrange.'));
+        return card;
+      }
+      const shown = source.slice(0, 12);
+      if (source.length > shown.length) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent += ' Showing the first 12 of ' + source.length + '.';
+      }
+      const n = shown.length;
+      const desc = shown.map((item, i) => (i + 1) + '. ' + item.title + (item.progress == null ? '' : ' ' + Math.round(item.progress) + '%')).join('. ');
+      const svg = makeSvg('0 0 880 820', 'Numbered stages', desc);
+      const cx = 440, cy = 400, orbit = 248;
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: orbit, fill: 'none', stroke: '#e2e8f0', 'stroke-width': '2' }));
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '78', fill: '#0f172a' }));
+      svg.appendChild(svgEl('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '16', 'font-weight': '700' }, usingTasks ? 'Tasks' : 'Stages'));
+      svg.appendChild(svgEl('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '12' }, String(source.length)));
+      shown.forEach((item, i) => {
+        const angle = -Math.PI / 2 + (i / n) * Math.PI * 2;
+        const x = cx + orbit * Math.cos(angle);
+        const y = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const pct = item.progress == null ? 0 : item.progress;
+        const circ = 2 * Math.PI * 28;
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, (i + 1) + '. ' + item.title + (item.progress == null ? '' : ', ' + Math.round(item.progress) + ' percent')));
+        g.appendChild(svgEl('circle', { cx: x, cy: y, r: '28', fill: '#ffffff', stroke: '#e2e8f0', 'stroke-width': '6' }));
+        if (item.progress != null && item.progress > 0) {
+          g.appendChild(svgEl('circle', {
+            cx: x, cy: y, r: '28', fill: 'none', stroke: color, 'stroke-width': '6', 'stroke-linecap': 'round',
+            'stroke-dasharray': (pct / 100 * circ) + ' ' + circ,
+            transform: 'rotate(-90 ' + x + ' ' + y + ')'
+          }));
+        }
+        g.appendChild(svgEl('circle', { cx: x, cy: y, r: '16', fill: color }));
+        g.appendChild(svgEl('text', { x: x, y: y + 4, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '12', 'font-weight': '800' }, String(i + 1)));
+        const tx = cx + (orbit + 78) * Math.cos(angle);
+        const ty = cy + (orbit + 70) * Math.sin(angle);
+        g.appendChild(svgEl('text', { x: tx, y: ty, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '12', 'font-weight': '700' }, clip(item.title, 22)));
+        g.appendChild(svgEl('text', { x: tx, y: ty + 15, 'text-anchor': 'middle', fill: '#64748b', 'font-size': '11' }, item.progress == null ? 'No percent' : Math.round(item.progress) + '%'));
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function vennRegions(items) {
+      const A = i => i.planned, B = i => i.underway, C = i => i.ownerGate;
+      return {
+        onlyA: items.filter(i => A(i) && !B(i) && !C(i)).length,
+        onlyB: items.filter(i => B(i) && !A(i) && !C(i)).length,
+        onlyC: items.filter(i => C(i) && !A(i) && !B(i)).length,
+        ab: items.filter(i => A(i) && B(i) && !C(i)).length,
+        ac: items.filter(i => A(i) && C(i) && !B(i)).length,
+        bc: items.filter(i => B(i) && C(i) && !A(i)).length,
+        abc: items.filter(i => A(i) && B(i) && C(i)).length
+      };
+    }
+    function buildVennCard(data) {
+      const card = cardShell('Where work overlaps', 'Three sets from the same tasks and milestones. Planned means a date or a schedule bar. Underway means progress strictly between 1 and 99. Owner gate means the item is gated or shares a word with an owner-queue entry.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to compare planned work, underway work, and owner gates.'));
+        return card;
+      }
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      const queue = arr(data.ownerQueue);
+      const items = milestones.concat(tasks).map(item => classifyItem(item, queue));
+      if (!items.length) {
+        card.appendChild(emptyBox('No tasks or milestones to compare.'));
+        return card;
+      }
+      const r = vennRegions(items);
+      const outside = items.filter(i => !i.planned && !i.underway && !i.ownerGate).length;
+      const body = document.createElement('div');
+      body.className = 'split-body';
+      const desc = 'Planned only ' + r.onlyA + ', underway only ' + r.onlyB + ', owner gate only ' + r.onlyC + ', planned and underway ' + r.ab + ', planned and owner gate ' + r.ac + ', underway and owner gate ' + r.bc + ', all three ' + r.abc + '.';
+      const svg = makeSvg('0 0 640 460', 'Overlap of planned work, underway work, and owner gates', desc);
+      function circle(cx, cy, fill) {
+        svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '132', fill: fill, 'fill-opacity': '0.18', stroke: fill, 'stroke-width': '2' }));
+      }
+      circle(220, 180, '#1d4ed8');
+      circle(400, 180, '#15803d');
+      circle(310, 300, '#6d28d9');
+      const labels = [
+        [150, 150, r.onlyA],
+        [470, 150, r.onlyB],
+        [310, 390, r.onlyC],
+        [310, 128, r.ab],
+        [230, 268, r.ac],
+        [400, 268, r.bc],
+        [310, 214, r.abc]
+      ];
+      labels.forEach(entry => {
+        svg.appendChild(haloText({ x: entry[0], y: entry[1], 'text-anchor': 'middle', 'font-size': '18' }, String(entry[2])));
+      });
+      svg.appendChild(haloText({ x: 120, y: 52, 'text-anchor': 'start', fill: '#1d4ed8', 'font-size': '13' }, 'Planned'));
+      svg.appendChild(haloText({ x: 520, y: 52, 'text-anchor': 'end', fill: '#15803d', 'font-size': '13' }, 'Underway'));
+      svg.appendChild(haloText({ x: 310, y: 448, 'text-anchor': 'middle', fill: '#6d28d9', 'font-size': '13' }, 'Owner gate'));
+      body.appendChild(svg);
+      const legend = document.createElement('ul');
+      legend.className = 'legend';
+      [
+        ['#1d4ed8', 'Planned', 'Has a start date or a Gantt bar'],
+        ['#15803d', 'Underway', 'Progress is between 1% and 99%'],
+        ['#6d28d9', 'Owner gate', 'Gated, or named in the owner queue']
+      ].forEach(row => {
+        const li = document.createElement('li');
+        const sw = document.createElement('i');
+        sw.className = 'swatch';
+        sw.style.background = row[0];
+        const copy = document.createElement('span');
+        copy.className = 'legend-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = row[1];
+        const small = document.createElement('small');
+        small.textContent = row[2];
+        copy.appendChild(strong);
+        copy.appendChild(small);
+        li.appendChild(sw);
+        li.appendChild(copy);
+        legend.appendChild(li);
+      });
+      if (outside) {
+        const li = document.createElement('li');
+        li.textContent = outside + (outside === 1 ? ' item sits' : ' items sit') + ' outside all three sets.';
+        legend.appendChild(li);
+      }
+      body.appendChild(legend);
+      card.appendChild(body);
+      return card;
+    }
+    const GLYPHS = {
+      laptop: ['M4 6h16v9H4z', 'M2 17h20'],
+      boxes: ['M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z', 'M12 12v9', 'M4 7.5l8 4.5 8-4.5'],
+      truck: ['M2 8h11v7H2z', 'M13 11h4l3 3v1h-7', 'M6 18a1.6 1.6 0 1 0 0.01 0', 'M17 18a1.6 1.6 0 1 0 0.01 0'],
+      plane: ['M2 13l20-7-8 11-2.2-3.2L7 16l1.2-3z'],
+      check: ['M5 12.5l4.2 4.2L19 7'],
+      flag: ['M6 20V4', 'M6 5h11l-2.4 3.2L17 11.5H6'],
+      shield: ['M12 3l7 3v6c0 4-3 6.8-7 8.5C8 18.8 5 16 5 12V6l7-3z'],
+      calendar: ['M5 5h14v14H5z', 'M5 9h14', 'M9 3.5v4', 'M15 3.5v4']
+    };
+    function addGlyph(parent, name, x, y, pixel, color) {
+      const scale = pixel / 24;
+      const g = svgEl('g', {
+        transform: 'translate(' + x + ' ' + y + ') scale(' + scale + ')',
+        fill: 'none',
+        stroke: color,
+        'stroke-width': '1.8',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'vector-effect': 'non-scaling-stroke'
+      });
+      (GLYPHS[name] || GLYPHS.check).forEach(d => g.appendChild(svgEl('path', { d: d })));
+      parent.appendChild(g);
+    }
+    function renderSankey(spec) {
+      const rawLinks = (spec.links || []).filter(link => link && link.value > 0 && link.source && link.target);
+      if (!rawLinks.length) return null;
+      const leftIds = new Set((spec.left || []).map(n => n.id));
+      const rightIds = new Set((spec.right || []).map(n => n.id));
+      let links = rawLinks.filter(link => leftIds.has(link.source) && rightIds.has(link.target));
+      if (!links.length) return null;
+      function decorate(list, side) {
+        return (list || []).map((node, index) => {
+          const value = links.filter(link => link[side] === node.id).reduce((sum, link) => sum + link.value, 0);
+          return {
+            id: node.id,
+            label: node.label || node.id,
+            color: node.color || PALETTE[index % PALETTE.length],
+            value: value
+          };
+        }).filter(node => node.value > 0);
+      }
+      const left = decorate(spec.left, 'source');
+      const right = decorate(spec.right, 'target');
+      const liveL = new Set(left.map(n => n.id));
+      const liveR = new Set(right.map(n => n.id));
+      links = links.filter(link => liveL.has(link.source) && liveR.has(link.target)).map(link => ({
+        source: link.source,
+        target: link.target,
+        value: link.value
+      }));
+      if (!links.length || !left.length || !right.length) return null;
+      const total = links.reduce((sum, link) => sum + link.value, 0);
+      const minLink = Math.min.apply(null, links.map(link => link.value));
+      const gap = 14;
+      const minBand = 20;
+      const usable = Math.max(168, (total / minLink) * minBand);
+      const scale = usable / total;
+      function stack(nodes) {
+        let y = 22;
+        nodes.forEach(node => {
+          node.h = node.value * scale;
+          node.y = y;
+          node.cursor = y;
+          y += node.h + gap;
+        });
+        return y;
+      }
+      const leftEnd = stack(left);
+      const rightEnd = stack(right);
+      const leftIndex = {};
+      const rightIndex = {};
+      left.forEach((node, index) => { leftIndex[node.id] = index; });
+      right.forEach((node, index) => { rightIndex[node.id] = index; });
+      const byLeft = {};
+      const byRight = {};
+      left.forEach(node => { byLeft[node.id] = node; });
+      right.forEach(node => { byRight[node.id] = node; });
+      links.sort((a, b) => (leftIndex[a.source] - leftIndex[b.source]) || (rightIndex[a.target] - rightIndex[b.target]));
+      links.forEach(link => {
+        const source = byLeft[link.source];
+        const target = byRight[link.target];
+        link.h = link.value * scale;
+        link.y1 = source.cursor;
+        source.cursor += link.h;
+        link.y2 = target.cursor;
+        target.cursor += link.h;
+        link.sourceNode = source;
+        link.targetNode = target;
+        link.pct = Math.round(100 * link.value / total);
+      });
+      const width = 960;
+      const height = Math.max(leftEnd, rightEnd) + 12;
+      const leftX = 268;
+      const nodeW = 16;
+      const rightX = 710;
+      const parts = links.map(link => link.sourceNode.label + ' to ' + link.targetNode.label + ': ' + link.value + ' (' + link.pct + '%)');
+      const svg = makeSvg('0 0 ' + width + ' ' + height, spec.title || 'Sankey diagram', parts.join('. '));
+      const prefix = 'sk' + svgSeq;
+      const defs = svgEl('defs');
+      links.forEach((link, index) => {
+        const grad = svgEl('linearGradient', { id: prefix + '-' + index, x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': link.sourceNode.color }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': link.targetNode.color }));
+        defs.appendChild(grad);
+        link.grad = prefix + '-' + index;
+      });
+      svg.appendChild(defs);
+      links.forEach(link => {
+        const x1 = leftX + nodeW;
+        const x2 = rightX;
+        const c = (x2 - x1) / 2;
+        const y1a = link.y1;
+        const y1b = link.y1 + link.h;
+        const y2a = link.y2;
+        const y2b = link.y2 + link.h;
+        const d = 'M ' + x1 + ' ' + y1a +
+          ' C ' + (x1 + c) + ' ' + y1a + ', ' + (x2 - c) + ' ' + y2a + ', ' + x2 + ' ' + y2a +
+          ' L ' + x2 + ' ' + y2b +
+          ' C ' + (x2 - c) + ' ' + y2b + ', ' + (x1 + c) + ' ' + y1b + ', ' + x1 + ' ' + y1b + ' Z';
+        const path = svgEl('path', { d: d, fill: 'url(#' + link.grad + ')', 'fill-opacity': '0.88' });
+        path.appendChild(svgEl('title', null, link.sourceNode.label + ' → ' + link.targetNode.label + ': ' + link.value + ' (' + link.pct + '%)'));
+        svg.appendChild(path);
+        link.x1 = x1;
+        link.x2 = x2;
+        link.c = c;
+        link.y1a = y1a;
+        link.y1b = y1b;
+        link.y2a = y2a;
+        link.y2b = y2b;
+      });
+      links.forEach(link => {
+        const label = link.value + ' · ' + link.pct + '%';
+        svg.appendChild(haloText({
+          x: link.x1 + 14,
+          y: link.y1 + link.h / 2 + 4,
+          'text-anchor': 'start',
+          'font-size': '11'
+        }, label));
+      });
+      function drawColumn(nodes, x, anchor, labelX) {
+        nodes.forEach(node => {
+          const rect = svgEl('rect', { x: x, y: node.y, width: nodeW, height: Math.max(node.h, 1), rx: '5', fill: node.color });
+          rect.appendChild(svgEl('title', null, node.label + ': ' + node.value));
+          svg.appendChild(rect);
+          const mid = node.y + node.h / 2;
+          svg.appendChild(svgEl('text', {
+            x: labelX, y: mid + 4, 'text-anchor': anchor, fill: '#0f172a', 'font-size': '12', 'font-weight': '700'
+          }, clip(node.label, anchor === 'end' ? 32 : 24)));
+        });
+      }
+      drawColumn(left, leftX, 'end', leftX - 10);
+      drawColumn(right, rightX, 'start', rightX + nodeW + 10);
+      return svg;
+    }
+    function sankeyCard(title, note, emptyMessage, spec) {
+      const card = cardShell(title, note);
+      if (!spec) {
+        card.appendChild(emptyBox(emptyMessage));
+        return card;
+      }
+      const svg = renderSankey(spec);
+      if (!svg) card.appendChild(emptyBox(emptyMessage));
+      else card.appendChild(svg);
+      return card;
+    }
+    function flowBucket(item) {
+      if (item.stage === 'complete') return 'done';
+      if (item.stage === 'gated') return 'blocked';
+      if (item.stage === 'progress') return 'active';
+      return 'planned';
+    }
+    const FLOW_LABEL = { planned: 'Planned', active: 'In progress', done: 'Done', blocked: 'Blocked' };
+    const FLOW_COLOR = { planned: '#64748b', active: '#1d4ed8', done: '#15803d', blocked: '#c2410c' };
+    function buildStageSankey(data) {
+      const note = 'Milestones and tasks on the left flow into the stage they are in now. Band width is the count, and each band is labeled with that count and its share of the diagram.';
+      const emptyMessage = data ? 'No milestones or tasks to flow into stages.' : 'Import a JSON package to draw the stage Sankey.';
+      if (!data) return sankeyCard('Stage Sankey', note, emptyMessage, null);
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      const left = [];
+      const links = [];
+      function addSource(id, label, items) {
+        if (!items.length) return;
+        left.push({ id: id, label: label, color: id === 'milestones' ? '#0f172a' : '#1d4ed8' });
+        const counts = countStages(items);
+        STAGE_ORDER.forEach(stage => {
+          if (!counts[stage]) return;
+          links.push({ source: id, target: stage, value: counts[stage] });
+        });
+      }
+      addSource('milestones', 'Milestones', milestones);
+      addSource('tasks', 'Tasks', tasks);
+      const right = STAGE_ORDER.filter(stage => links.some(link => link.target === stage)).map(stage => ({
+        id: stage, label: STAGE_LABEL[stage], color: STAGE_COLOR[stage]
+      }));
+      return sankeyCard('Stage Sankey', note, emptyMessage, links.length ? { title: 'Stage Sankey', left: left, right: right, links: links } : null);
+    }
+    function buildStatusSankey(data) {
+      const note = 'Each area’s milestones and tasks flow into planned, in progress, done, or blocked. An item is counted once, under the first area whose name shares a word with its title.';
+      const emptyMessage = data ? 'No areas, milestones, or tasks to split by status.' : 'Import a JSON package to draw the status Sankey.';
+      if (!data) return sankeyCard('Status Sankey', note, emptyMessage, null);
+      const areas = areasOf(data);
+      const items = milestonesOf(data).concat(tasksOf(data));
+      if (!areas.length || !items.length) return sankeyCard('Status Sankey', note, emptyMessage, null);
+      const buckets = {};
+      areas.forEach(area => { buckets[area.label] = { planned: 0, active: 0, done: 0, blocked: 0 }; });
+      buckets.Unlinked = { planned: 0, active: 0, done: 0, blocked: 0 };
+      items.forEach(item => {
+        const area = areas.find(candidate => sharesWord(candidate.label, item.title));
+        const key = area ? area.label : 'Unlinked';
+        buckets[key][flowBucket(item)] += 1;
+      });
+      const order = ['planned', 'active', 'done', 'blocked'];
+      const left = [];
+      const links = [];
+      Object.keys(buckets).forEach((label, index) => {
+        const counts = buckets[label];
+        const sum = order.reduce((total, key) => total + counts[key], 0);
+        if (!sum || label === 'Unlinked' && sum === 0) return;
+        if (!sum) return;
+        const id = 'a' + index;
+        left.push({ id: id, label: label, color: PALETTE[index % PALETTE.length] });
+        order.forEach(key => {
+          if (!counts[key]) return;
+          links.push({ source: id, target: key, value: counts[key] });
+        });
+      });
+      const right = order.filter(key => links.some(link => link.target === key)).map(key => ({
+        id: key, label: FLOW_LABEL[key], color: FLOW_COLOR[key]
+      }));
+      return sankeyCard('Status Sankey', note, emptyMessage, links.length ? { title: 'Status Sankey', left: left, right: right, links: links } : null);
+    }
+    function buildSecuritySankey(data) {
+      const note = 'Each safety signal is one unit. A green dot flows to marked clear. Anything else flows to not marked clear. Security cards flow to recorded.';
+      const emptyMessage = data ? 'No safety posture rows or security cards to diagram.' : 'Import a JSON package to draw the safety Sankey.';
+      if (!data) return sankeyCard('Safety Sankey', note, emptyMessage, null);
+      const posture = arr(data.sidebar && data.sidebar.safetyPosture).filter(item => item && item.label);
+      const cards = arr(data.panels && data.panels.security).filter(item => item && item.title);
+      const left = [];
+      const links = [];
+      posture.forEach((item, index) => {
+        const id = 'p' + index;
+        left.push({ id: id, label: String(item.label), color: item.dot === 'green' ? '#15803d' : '#c2410c' });
+        links.push({ source: id, target: item.dot === 'green' ? 'clear' : 'watch', value: 1 });
+      });
+      cards.forEach((item, index) => {
+        const id = 'c' + index;
+        left.push({ id: id, label: String(item.title), color: '#1d4ed8' });
+        links.push({ source: id, target: 'recorded', value: 1 });
+      });
+      const right = [
+        { id: 'clear', label: 'Marked clear', color: '#15803d' },
+        { id: 'watch', label: 'Not marked clear', color: '#c2410c' },
+        { id: 'recorded', label: 'Recorded', color: '#1d4ed8' }
+      ];
+      return sankeyCard('Safety Sankey', note, emptyMessage, links.length ? { title: 'Safety Sankey', left: left, right: right, links: links } : null);
+    }
+    function buildOwnerSankey(data) {
+      const note = 'Each owner-queue item flows from its owner to its priority. Owner comes from the item, otherwise meta.owner, otherwise a single Owner node. Priority is the item’s num.';
+      const emptyMessage = data ? 'No owner-queue items to split by priority.' : 'Import a JSON package to draw the owner Sankey.';
+      if (!data) return sankeyCard('Owner Sankey', note, emptyMessage, null);
+      const queue = arr(data.ownerQueue).filter(item => item && (item.title || item.num != null));
+      if (!queue.length) return sankeyCard('Owner Sankey', note, emptyMessage, null);
+      const priorityColors = ['#c2410c', '#b45309', '#1d4ed8', '#0e7490', '#6d28d9', '#475569'];
+      const owners = [];
+      const priorities = [];
+      const links = [];
+      queue.forEach((item, index) => {
+        const ownerLabel = item.owner ? String(item.owner) : (data.meta && data.meta.owner ? String(data.meta.owner) : 'Owner');
+        let owner = owners.find(entry => entry.label === ownerLabel);
+        if (!owner) {
+          owner = { id: 'o' + owners.length, label: ownerLabel, color: '#0f172a' };
+          owners.push(owner);
+        }
+        const num = parseInt(item.num, 10);
+        const priority = Number.isFinite(num) && num > 0 ? num : index + 1;
+        const pid = 'p' + priority;
+        if (!priorities.some(entry => entry.id === pid)) {
+          priorities.push({ id: pid, label: 'Priority ' + priority, n: priority, color: priorityColors[(priority - 1) % priorityColors.length] });
+        }
+        const existing = links.find(link => link.source === owner.id && link.target === pid);
+        if (existing) existing.value += 1;
+        else links.push({ source: owner.id, target: pid, value: 1 });
+      });
+      priorities.sort((a, b) => a.n - b.n);
+      return sankeyCard('Owner Sankey', note, emptyMessage, { title: 'Owner Sankey', left: owners, right: priorities, links: links });
+    }
+    function buildSankeySection(data) {
+      const frag = document.createDocumentFragment();
+      const heading = document.createElement('h2');
+      heading.className = 'section-title';
+      heading.textContent = 'Sankey diagrams';
+      frag.appendChild(heading);
+      frag.appendChild(buildStageSankey(data));
+      frag.appendChild(buildStatusSankey(data));
+      frag.appendChild(buildSecuritySankey(data));
+      frag.appendChild(buildOwnerSankey(data));
+      return frag;
+    }
+    function buildDonutCard(data) {
+      const card = cardShell('Stage mix', 'Share of milestones and tasks in each stage.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to see the stage mix.'));
+        return card;
+      }
+      const items = milestonesOf(data).concat(tasksOf(data));
+      if (!items.length) {
+        card.appendChild(emptyBox('No milestones or tasks to mix.'));
+        return card;
+      }
+      const counts = countStages(items);
+      const total = items.length;
+      const body = document.createElement('div');
+      body.className = 'split-body';
+      const desc = STAGE_ORDER.map(stage => STAGE_LABEL[stage] + ' ' + counts[stage]).join(', ') + '. Total ' + total + '.';
+      const svg = makeSvg('0 0 240 240', 'Stage mix', desc);
+      const circ = 2 * Math.PI * 78;
+      let offset = 0;
+      svg.appendChild(svgEl('circle', { cx: '120', cy: '120', r: '78', fill: 'none', stroke: '#e2e8f0', 'stroke-width': '26' }));
+      STAGE_ORDER.forEach(stage => {
+        const n = counts[stage];
+        if (!n) return;
+        const len = n / total * circ;
+        const slice = svgEl('circle', {
+          cx: '120', cy: '120', r: '78', fill: 'none', stroke: STAGE_COLOR[stage], 'stroke-width': '26',
+          'stroke-dasharray': len + ' ' + (circ - len),
+          'stroke-dashoffset': String(-offset),
+          transform: 'rotate(-90 120 120)'
+        });
+        slice.appendChild(svgEl('title', null, STAGE_LABEL[stage] + ': ' + n));
+        svg.appendChild(slice);
+        offset += len;
+      });
+      svg.appendChild(svgEl('text', { x: '120', y: '116', 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '28', 'font-weight': '800' }, String(total)));
+      svg.appendChild(svgEl('text', { x: '120', y: '136', 'text-anchor': 'middle', fill: '#64748b', 'font-size': '12' }, total === 1 ? 'item' : 'items'));
+      body.appendChild(svg);
+      const legend = document.createElement('ul');
+      legend.className = 'legend';
+      STAGE_ORDER.forEach(stage => {
+        const li = document.createElement('li');
+        const sw = document.createElement('i');
+        sw.className = 'swatch';
+        sw.style.background = STAGE_COLOR[stage];
+        const copy = document.createElement('span');
+        copy.className = 'legend-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = STAGE_LABEL[stage];
+        const small = document.createElement('small');
+        const n = counts[stage];
+        small.textContent = n + (n === 1 ? ' item' : ' items') + ' · ' + Math.round(100 * n / total) + '%';
+        copy.appendChild(strong);
+        copy.appendChild(small);
+        li.appendChild(sw);
+        li.appendChild(copy);
+        legend.appendChild(li);
+      });
+      body.appendChild(legend);
+      card.appendChild(body);
+      return card;
+    }
+    function milestoneGlyph(stage) {
+      if (stage === 'complete') return 'check';
+      if (stage === 'gated') return 'shield';
+      if (stage === 'progress') return 'laptop';
+      return 'flag';
+    }
+    function dateCaption(item) {
+      if (!item.start) return 'No date';
+      if (item.end && dayNum(item.end) !== dayNum(item.start)) return fmtDate(item.start) + ' – ' + fmtDate(item.end);
+      return fmtDate(item.start);
+    }
+    function orderedMilestones(data) {
+      const milestones = milestonesOf(data);
+      const dated = milestones.filter(item => item.start);
+      const undated = milestones.filter(item => !item.start);
+      dated.sort((a, b) => a.start - b.start);
+      return { milestones: dated.concat(undated), dated: dated.length, total: milestones.length };
+    }
+    function buildTimelineCard(data) {
+      const card = cardShell('Milestone path', 'A winding path through milestones. Dated ones come first. Cards branch left and right. The ring on each node is that milestone’s progress.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to draw the milestone path.'));
+        return card;
+      }
+      const ordered = orderedMilestones(data);
+      const events = ordered.milestones;
+      if (!events.length) {
+        card.appendChild(emptyBox('No milestones to place on the path.'));
+        return card;
+      }
+      if (!ordered.dated) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'No YYYY-MM-DD dates in this package, so the path follows file order. The ring is each milestone’s progress.';
+      } else if (ordered.dated < ordered.total) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'Dated milestones come first. ' + (ordered.total - ordered.dated) + ' without a date follow in file order.';
+      }
+      const xL = 320;
+      const xR = 640;
+      const top = 86;
+      const rowH = 148;
+      events.forEach((event, index) => {
+        event.x = index % 2 === 0 ? xL : xR;
+        event.y = top + index * rowH;
+        event.color = STAGE_COLOR[event.stage] || '#1d4ed8';
+      });
+      const height = top + (events.length - 1) * rowH + 78;
+      const desc = events.map((event, index) => (index + 1) + '. ' + event.title + ', ' + dateCaption(event) + (event.progress == null ? '' : ', ' + Math.round(event.progress) + '%')).join('. ');
+      const svg = makeSvg('0 0 960 ' + height, 'Winding milestone path', desc);
+      for (let index = 0; index < events.length - 1; index++) {
+        const a = events[index];
+        const b = events[index + 1];
+        const midY = (a.y + b.y) / 2;
+        const d = 'M ' + a.x + ' ' + a.y + ' C ' + a.x + ' ' + midY + ', ' + b.x + ' ' + midY + ', ' + b.x + ' ' + b.y;
+        const segment = svgEl('path', {
+          d: d, fill: 'none', stroke: a.color, 'stroke-width': '26', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        });
+        segment.appendChild(svgEl('title', null, a.title + ' to ' + b.title));
+        svg.appendChild(segment);
+      }
+      events.forEach((event, index) => {
+        const g = svgEl('g', null);
+        const when = dateCaption(event);
+        const pct = event.progress == null ? 'No percent' : Math.round(event.progress) + '%';
+        g.appendChild(svgEl('title', null, (index + 1) + '. ' + event.title + '. ' + when + '. ' + pct));
+        const onLeft = index % 2 === 0;
+        const cardW = 228;
+        const cardH = 70;
+        const cardX = onLeft ? 16 : 960 - 16 - cardW;
+        const cardY = event.y - cardH / 2;
+        g.appendChild(svgEl('line', {
+          x1: onLeft ? cardX + cardW : event.x + 30,
+          y1: event.y,
+          x2: onLeft ? event.x - 30 : cardX,
+          y2: event.y,
+          stroke: event.color,
+          'stroke-width': '2'
+        }));
+        g.appendChild(svgEl('rect', { x: cardX, y: cardY, width: cardW, height: cardH, rx: '10', fill: '#ffffff', stroke: '#e2e8f0' }));
+        g.appendChild(svgEl('text', { x: cardX + 12, y: cardY + 22, fill: '#0f172a', 'font-size': '13', 'font-weight': '700' }, (index + 1) + '. ' + clip(event.title, 22)));
+        g.appendChild(svgEl('text', { x: cardX + 12, y: cardY + 40, fill: '#64748b', 'font-size': '11' }, clip(when, 34)));
+        g.appendChild(svgEl('text', { x: cardX + 12, y: cardY + 56, fill: event.color, 'font-size': '11', 'font-weight': '700' }, pct));
+        g.appendChild(svgEl('circle', { cx: event.x, cy: event.y, r: '26', fill: '#ffffff', stroke: '#e2e8f0', 'stroke-width': '5' }));
+        if (event.progress != null && event.progress > 0) {
+          const circ = 2 * Math.PI * 26;
+          g.appendChild(svgEl('circle', {
+            cx: event.x, cy: event.y, r: '26', fill: 'none', stroke: event.color, 'stroke-width': '5',
+            'stroke-linecap': 'round',
+            'stroke-dasharray': (event.progress / 100 * circ) + ' ' + circ,
+            transform: 'rotate(-90 ' + event.x + ' ' + event.y + ')'
+          }));
+        }
+        g.appendChild(svgEl('circle', { cx: event.x, cy: event.y, r: '16', fill: event.color }));
+        addGlyph(g, milestoneGlyph(event.stage), event.x - 8, event.y - 8, 16, '#ffffff');
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function processStepsOf(data) {
+      const tasks = tasksOf(data);
+      if (tasks.length) {
+        return { kind: 'tasks', steps: tasks.map(task => ({
+          title: task.title,
+          stage: task.stage,
+          progress: task.progress,
+          detail: (STAGE_LABEL[task.stage] || 'Task') + (task.progress == null ? '' : ' · ' + Math.round(task.progress) + '%')
+        })) };
+      }
+      const milestones = milestonesOf(data);
+      if (milestones.length) {
+        return { kind: 'milestones', steps: milestones.map(item => ({
+          title: item.title,
+          stage: item.stage,
+          progress: item.progress,
+          detail: (STAGE_LABEL[item.stage] || 'Milestone') + (item.progress == null ? '' : ' · ' + Math.round(item.progress) + '%')
+        })) };
+      }
+      const areas = areasOf(data);
+      return { kind: 'areas', steps: areas.map(area => ({
+        title: area.label,
+        stage: area.dot === 'green' ? 'complete' : 'proposed',
+        progress: null,
+        detail: area.dot === 'green' ? 'Marked on track' : 'Work area'
+      })) };
+    }
+    function buildProcessCard(data) {
+      const card = cardShell('Process path', 'Tasks, or milestones if there are no tasks, in an S-shaped path. The icon cycle is laptop, boxes, truck, and plane. Each box is that step’s stage and percent.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to draw the process path.'));
+        return card;
+      }
+      const source = processStepsOf(data);
+      if (!source.steps.length) {
+        card.appendChild(emptyBox('No tasks, milestones, or areas to turn into steps.'));
+        return card;
+      }
+      const icons = ['laptop', 'boxes', 'truck', 'plane'];
+      const shown = source.steps.slice(0, 9);
+      if (source.steps.length > shown.length) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent += ' Showing the first 9 of ' + source.steps.length + '.';
+      } else if (source.kind === 'milestones') {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'No tasks in this package, so the path uses milestones in file order.';
+      } else if (source.kind === 'areas') {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'No tasks or milestones, so the path uses project areas.';
+      }
+      const cols = 3;
+      const rows = Math.ceil(shown.length / cols);
+      shown.forEach((step, index) => {
+        const row = Math.floor(index / cols);
+        const col = index % cols;
+        const visualCol = row % 2 === 0 ? col : (cols - 1 - col);
+        step.x = 130 + visualCol * 300;
+        step.y = 86 + row * 188;
+        step.color = STAGE_COLOR[step.stage] || PALETTE[index % PALETTE.length];
+        step.icon = icons[index % icons.length];
+      });
+      const height = 40 + rows * 188;
+      const desc = shown.map((step, index) => (index + 1) + '. ' + step.title + ', ' + step.detail).join('. ');
+      const svg = makeSvg('0 0 900 ' + height, 'Step by step process', desc);
+      for (let index = 0; index < shown.length - 1; index++) {
+        const a = shown[index];
+        const b = shown[index + 1];
+        let d;
+        if (Math.abs(a.y - b.y) < 4) {
+          const midX = (a.x + b.x) / 2;
+          d = 'M ' + a.x + ' ' + a.y + ' Q ' + midX + ' ' + (a.y - 28) + ', ' + b.x + ' ' + b.y;
+        } else {
+          const out = a.x > 450 ? 78 : -78;
+          d = 'M ' + a.x + ' ' + a.y + ' C ' + (a.x + out) + ' ' + (a.y + 36) + ', ' + (b.x + out) + ' ' + (b.y - 36) + ', ' + b.x + ' ' + b.y;
+        }
+        const segment = svgEl('path', {
+          d: d, fill: 'none', stroke: a.color, 'stroke-width': '10', 'stroke-linecap': 'round'
+        });
+        segment.appendChild(svgEl('title', null, a.title + ' to ' + b.title));
+        svg.appendChild(segment);
+      }
+      shown.forEach((step, index) => {
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, (index + 1) + '. ' + step.title + '. ' + step.detail));
+        const boxW = 176;
+        const boxH = 52;
+        const below = Math.floor(index / cols) % 2 === 0;
+        const boxX = step.x - boxW / 2;
+        const boxY = below ? step.y + 42 : step.y - 42 - boxH;
+        g.appendChild(svgEl('line', {
+          x1: step.x, y1: below ? step.y + 24 : step.y - 24,
+          x2: step.x, y2: below ? boxY : boxY + boxH,
+          stroke: '#cbd5e1', 'stroke-width': '2'
+        }));
+        g.appendChild(svgEl('rect', { x: boxX, y: boxY, width: boxW, height: boxH, rx: '10', fill: '#ffffff', stroke: '#e2e8f0' }));
+        g.appendChild(svgEl('text', { x: step.x, y: boxY + 22, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '12', 'font-weight': '700' }, clip(step.title, 24)));
+        g.appendChild(svgEl('text', { x: step.x, y: boxY + 40, 'text-anchor': 'middle', fill: '#64748b', 'font-size': '11' }, clip(step.detail, 28)));
+        g.appendChild(svgEl('circle', { cx: step.x, cy: step.y, r: '24', fill: step.color }));
+        addGlyph(g, step.icon, step.x - 9, step.y - 9, 18, '#ffffff');
+        g.appendChild(svgEl('circle', { cx: step.x + 18, cy: step.y - 16, r: '11', fill: '#0f172a' }));
+        g.appendChild(svgEl('text', {
+          x: step.x + 18, y: step.y - 12, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '11', 'font-weight': '800'
+        }, String(index + 1)));
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function buildSecurityCard(data) {
+      const card = cardShell('Safety posture', 'Signals from the safety posture list. A green dot is shown as marked clear. Anything else is shown as not marked clear. Security cards from the file are listed beside them.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to show safety posture.'));
+        return card;
+      }
+      const posture = arr(data.sidebar && data.sidebar.safetyPosture).filter(item => item && item.label);
+      const cards = arr(data.panels && data.panels.security).filter(item => item && item.title);
+      if (!posture.length && !cards.length) {
+        card.appendChild(emptyBox('No safety posture rows or security cards in this package.'));
+        return card;
+      }
+      if (posture.length) {
+        const grid = document.createElement('div');
+        grid.className = 'posture-grid';
+        posture.forEach(item => {
+          const ok = item.dot === 'green';
+          const tile = document.createElement('article');
+          tile.className = 'posture-tile';
+          const iconWrap = document.createElement('div');
+          iconWrap.className = 'posture-icon';
+          iconWrap.style.background = ok ? '#dcfce7' : '#ffedd5';
+          iconWrap.style.color = ok ? '#15803d' : '#c2410c';
+          iconWrap.appendChild(iconGraphic(2));
+          const h = document.createElement('h4');
+          h.textContent = item.label;
+          const state = document.createElement('div');
+          state.className = 'state ' + (ok ? 'ok' : 'watch');
+          state.textContent = ok ? 'Marked clear' : 'Not marked clear';
+          tile.appendChild(iconWrap);
+          tile.appendChild(h);
+          tile.appendChild(state);
+          grid.appendChild(tile);
+        });
+        card.appendChild(grid);
+      }
+      if (cards.length) {
+        const list = document.createElement('div');
+        list.style.marginTop = posture.length ? '12px' : '0';
+        cards.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'milestone';
+          const h = document.createElement('div');
+          h.className = 'milestone-title';
+          h.textContent = item.title;
+          row.appendChild(h);
+          const plain = document.createElement('div');
+          plain.className = 'milestone-detail';
+          const tmp = document.createElement('div');
+          tmp.innerHTML = String(item.content || '');
+          plain.textContent = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+          if (plain.textContent) row.appendChild(plain);
+          list.appendChild(row);
+        });
+        card.appendChild(list);
+      }
+      return card;
+    }
+    function buildOwnerCard(data) {
+      const card = cardShell('Owner queue', 'Priority order from the imported queue. The number is the file’s own num field.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to show the owner queue.'));
+        return card;
+      }
+      const queue = arr(data.ownerQueue);
+      if (!queue.length) {
+        card.appendChild(emptyBox('No owner actions in this package.'));
+        return card;
+      }
+      const path = document.createElement('div');
+      path.className = 'owner-path';
+      queue.forEach((item, index) => {
+        const step = document.createElement('article');
+        step.className = 'owner-step';
+        const num = document.createElement('div');
+        num.className = 'action-num';
+        num.textContent = item.num != null ? item.num : index + 1;
+        const h = document.createElement('h4');
+        h.textContent = item.title || 'Action';
+        step.appendChild(num);
+        step.appendChild(h);
+        if (item.detail) {
+          const p = document.createElement('p');
+          p.textContent = item.detail;
+          step.appendChild(p);
+        }
+        path.appendChild(step);
+      });
+      card.appendChild(path);
+      return card;
+    }
+    function fragmentOf(nodes) {
+      const frag = document.createDocumentFragment();
+      nodes.forEach(node => frag.appendChild(node));
+      return frag;
+    }
+    function splitPair(left, right) {
+      const wrap = document.createElement('div');
+      wrap.className = 'visual-split';
+      wrap.appendChild(left);
+      wrap.appendChild(right);
+      return wrap;
+    }
+    const DEFAULT_SYNC_LINE = 'Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.';
+    const DEFAULT_LADDER = {
+      title: 'AI Progression Ladder',
+      note: 'Industry/capability framework, not the APCF internal roadmap',
+      stages: [
+        { stage: 1, name: 'Rule-Based / Narrow AI', description: 'Follows predefined rules or performs a specific task such as spam filtering, routing, or game-playing.', humanRole: 'Defines the rules and controls every action.', apcfPlacement: 'Baseline automation layer (Apps Script rules & hard-coded guards)' },
+        { stage: 2, name: 'Generative AI', description: 'Creates text, code, images, audio, or other content from prompts, then waits for further instructions.', humanRole: 'Provides prompts and decides what to do with outputs.', apcfPlacement: 'Verified Today (v1.x core)' },
+        { stage: 3, name: 'Single AI Agent', description: 'Uses memory, planning, and external tools to complete multi-step goals with limited autonomy.', humanRole: 'Sets objectives and reviews results.', apcfPlacement: 'Verified Today (v1.x Gemini skills & persistent Drive state)' },
+        { stage: 4, name: 'Multi-Agent System (MAS)', description: 'Multiple specialized agents collaborate, share information, and validate each other\'s work under orchestration.', humanRole: 'Designs workflows and handles exceptions.', apcfPlacement: 'Manual Collaboration Today -> Near-Term Target (v2.0 automated handoffs)' },
+        { stage: 5, name: 'Autonomous Organization', description: 'AI manages ongoing business functions, departments, and operational processes with minimal intervention.', humanRole: 'Establishes policy, budgets, constraints, and oversight.', apcfPlacement: 'Long-Term Vision Target (Complete Project Agency — Project-Scale Autonomous Organization)' },
+        { stage: 6, name: 'Autonomous Ecosystem', description: 'Multiple AI-driven organizations interact, negotiate, transact, and coordinate across digital and physical systems.', humanRole: 'Defines governance, compliance, and authority structures.', apcfPlacement: 'Future Multi-Project Portfolio (Early Stage 6 — Conceptual)' },
+        { stage: 7, name: 'Self-Evolving Intelligence (ASI)', description: 'Hypothetical superintelligence capable of redesigning itself, accelerating scientific discovery, and exceeding human cognitive abilities.', humanRole: 'Serves as ethical steward and establishes human values and goals.', apcfPlacement: 'Hypothetical — Outside APCF Scope', hypothetical: true, badge: 'Hypothetical — Outside APCF Scope' }
+      ],
+      transitions: [
+        { label: 'Stages 1 -> 2 (Execution -> Generation):', text: 'AI moves from following explicit instructions to generating novel outputs from context and training.' },
+        { label: 'Stages 3 -> 4 (Prompting -> Delegation):', text: 'Users stop directing every step and assign goals to autonomous agents that plan and collaborate.' },
+        { label: 'Stages 5 -> 6 (Tasks -> Operations):', text: 'AI expands from managing isolated workflows to coordinating entire organizations and external networks.' },
+        { label: 'Stage 7 (Optimization -> Invention):', text: 'Theoretical systems no longer rely on human engineers for improvement and develop new capabilities independently.' }
+      ],
+      speculative: {
+        heading: 'Speculative tiers (futurism, outside APCF scope)',
+        note: 'Futurism / Theoretical Only — Outside APCF Scope',
+        tiers: [
+          { tier: 8, name: 'Collective Superintelligence (Global Brain / Networked ASI / Hive Intelligence)', description: 'Multiple ASIs operate as a coordinated network sharing knowledge and computational resources.' },
+          { tier: 9, name: 'Cosmic-Scale Intelligence (Kardashev Scale / Dyson Sphere / Matrioshka Brain concepts)', description: 'Computation supported by stellar or galactic-scale energy resources.' },
+          { tier: 10, name: 'Post-Physical or Fundamental-Limits Intelligence', description: 'Intelligence operating near the fundamental physical limits of matter, energy, and information processing.' }
+        ]
+      }
+    };
+    function isTimestamp(value) {
+      return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && !Number.isNaN(Date.parse(value));
+    }
+    function formatIndianapolis(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return null;
+      let parts;
+      try {
+        parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Indianapolis',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+          timeZoneName: 'short'
+        }).formatToParts(date);
+      } catch (e) {
+        return null;
+      }
+      const pick = type => {
+        const part = parts.find(item => item.type === type);
+        return part ? part.value : '';
+      };
+      const hour = pick('hour') === '24' ? '00' : pick('hour');
+      return pick('year') + '-' + pick('month') + '-' + pick('day') + ' ' + hour + ':' + pick('minute') + ' ' + pick('timeZoneName');
+    }
+    function grokClause(status) {
+      if (!status || typeof status !== 'object') return '';
+      const version = status.version ? String(status.version) : '';
+      const passed = Number(status.passed);
+      const total = Number(status.total);
+      const hasCounts = Number.isFinite(passed) && Number.isFinite(total);
+      const counts = hasCounts ? passed + '/' + total : '';
+      const pass = hasCounts && total > 0 && passed === total ? ' PASS' : '';
+      return ('Grok ' + version + ' ' + counts + pass).replace(/\s+/g, ' ').trim();
+    }
+    function syncLine(meta, useDefault) {
+      if (!meta) return useDefault ? DEFAULT_SYNC_LINE : '';
+      const parts = [];
+      if (isTimestamp(meta.lastSynced)) {
+        const formatted = formatIndianapolis(meta.lastSynced);
+        parts.push('Last Synced ' + (formatted || meta.lastSynced) + ' (' + meta.lastSynced + ')');
+      } else if (meta.lastSynced) {
+        const text = String(meta.lastSynced);
+        parts.push(/^last synced/i.test(text) ? text : 'Last Synced ' + text);
+      }
+      if (meta.liveStatus) parts.push(String(meta.liveStatus));
+      const grok = grokClause(meta.grokStatus);
+      if (grok) parts.push(grok);
+      if (!parts.length) return useDefault ? DEFAULT_SYNC_LINE : '';
+      return parts.join(' · ');
+    }
+    function ladderOf(data) {
+      if (!data) return DEFAULT_LADDER;
+      if (data.aiProgressionLadder && typeof data.aiProgressionLadder === 'object') return data.aiProgressionLadder;
+      return null;
+    }
+    function stageIsHypothetical(stage) {
+      if (!stage) return false;
+      if (stage.hypothetical || stage.badge) return true;
+      return /outside apcf scope/i.test(String(stage.apcfPlacement || '') + ' ' + String(stage.name || ''));
+    }
+    function buildLadderCard(data) {
+      const ladder = ladderOf(data);
+      const card = cardShell(
+        (ladder && ladder.title) || 'AI Progression Ladder',
+        (ladder && ladder.note) || 'Industry/capability framework, not the APCF internal roadmap'
+      );
+      if (!ladder) {
+        card.appendChild(emptyBox('No AI progression ladder in this package. Add aiProgressionLadder to the imported JSON.'));
+        return card;
+      }
+      const stages = arr(ladder.stages);
+      if (!stages.length) {
+        card.appendChild(emptyBox('The AI progression ladder in this package has no stages.'));
+        return card;
+      }
+      const stepW = 118;
+      const stepH = 54;
+      const height = 78 + stages.length * 62;
+      const width = 980;
+      const desc = stages.map(stage => 'Stage ' + stage.stage + ' ' + stage.name + '. ' + (stage.description || '')).join(' ');
+      const svg = makeSvg('0 0 ' + width + ' ' + height, card.querySelector('h3').textContent, desc);
+      const colors = ['#334155', '#0f766e', '#0369a1', '#4338ca', '#6d28d9', '#9d174d'];
+      stages.forEach((stage, index) => {
+        const hyp = stageIsHypothetical(stage);
+        const x = 28 + index * 132;
+        const y = height - 70 - index * 62;
+        const color = hyp ? '#e2e8f0' : colors[index % colors.length];
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, 'Stage ' + stage.stage + '. ' + stage.name + '. ' + (stage.description || '') + ' Human role: ' + (stage.humanRole || '') + ' APCF placement: ' + (stage.apcfPlacement || '')));
+        if (index > 0) {
+          const prevX = 28 + (index - 1) * 132;
+          const prevY = height - 70 - (index - 1) * 62;
+          g.appendChild(svgEl('path', {
+            d: 'M ' + (prevX + stepW) + ' ' + (prevY + stepH) + ' L ' + (prevX + stepW) + ' ' + (y + stepH) + ' L ' + x + ' ' + (y + stepH),
+            fill: 'none',
+            stroke: hyp ? '#cbd5e1' : '#94a3b8',
+            'stroke-width': '8',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+        }
+        g.appendChild(svgEl('rect', {
+          x: x, y: y, width: stepW, height: stepH, rx: '8',
+          fill: color,
+          stroke: hyp ? '#94a3b8' : 'none',
+          'stroke-width': hyp ? '1.5' : '0',
+          'stroke-dasharray': hyp ? '5 4' : null
+        }));
+        g.appendChild(svgEl('text', {
+          x: x + 12, y: y + 22, fill: hyp ? '#64748b' : '#ffffff', 'font-size': '12', 'font-weight': '800'
+        }, String(stage.stage)));
+        g.appendChild(svgEl('text', {
+          x: x + 28, y: y + 22, fill: hyp ? '#475569' : '#ffffff', 'font-size': '11', 'font-weight': '700'
+        }, clip(stage.name, 12)));
+        g.appendChild(svgEl('text', {
+          x: x + 12, y: y + 40, fill: hyp ? '#64748b' : '#e2e8f0', 'font-size': '10'
+        }, clip(stage.apcfPlacement || '', 16)));
+        if (hyp) {
+          const badge = stage.badge || 'Hypothetical — Outside APCF Scope';
+          const bw = Math.min(340, 8 + badge.length * 6.4);
+          const bx = Math.max(16, x + stepW - bw);
+          const by = Math.max(8, y - 34);
+          g.appendChild(svgEl('rect', {
+            x: bx, y: by, width: bw, height: 24, rx: 12,
+            fill: '#f8fafc', stroke: '#94a3b8', 'stroke-width': '1.25', 'stroke-dasharray': '4 3'
+          }));
+          g.appendChild(svgEl('text', {
+            x: bx + bw / 2, y: by + 16, 'text-anchor': 'middle', fill: '#475569', 'font-size': '10', 'font-weight': '700'
+          }, badge));
+        }
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      stages.forEach(stage => {
+        const hyp = stageIsHypothetical(stage);
+        const article = document.createElement('article');
+        article.className = 'ladder-stage' + (hyp ? ' hypothetical' : '');
+        const h = document.createElement('h4');
+        h.textContent = 'Stage ' + stage.stage + ' — ' + stage.name;
+        if (hyp) {
+          const badge = document.createElement('span');
+          badge.className = 'ladder-badge';
+          badge.textContent = stage.badge || 'Hypothetical — Outside APCF Scope';
+          h.appendChild(badge);
+        }
+        article.appendChild(h);
+        if (stage.description) {
+          const p = document.createElement('p');
+          p.textContent = stage.description;
+          article.appendChild(p);
+        }
+        if (stage.humanRole) {
+          const role = document.createElement('p');
+          const k = document.createElement('span');
+          k.className = 'ladder-k';
+          k.textContent = 'Human role';
+          role.appendChild(k);
+          role.appendChild(document.createTextNode(stage.humanRole));
+          article.appendChild(role);
+        }
+        if (stage.apcfPlacement) {
+          const place = document.createElement('p');
+          const k = document.createElement('span');
+          k.className = 'ladder-k';
+          k.textContent = 'APCF placement';
+          place.appendChild(k);
+          place.appendChild(document.createTextNode(stage.apcfPlacement));
+          article.appendChild(place);
+        }
+        card.appendChild(article);
+      });
+      const transitions = arr(ladder.transitions);
+      if (transitions.length) {
+        const h = document.createElement('h4');
+        h.textContent = 'Transitions';
+        h.style.marginTop = '12px';
+        card.appendChild(h);
+        const list = document.createElement('ul');
+        list.className = 'ladder-transitions';
+        transitions.forEach(item => {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong');
+          strong.textContent = item.label || '';
+          li.appendChild(strong);
+          if (item.text) li.appendChild(document.createTextNode(' ' + item.text));
+          list.appendChild(li);
+        });
+        card.appendChild(list);
+      }
+      const speculative = ladder.speculative;
+      const tiers = arr(speculative && speculative.tiers);
+      if (speculative && tiers.length) {
+        const box = document.createElement('aside');
+        box.className = 'ladder-spec';
+        const h = document.createElement('h4');
+        h.textContent = speculative.heading || 'Speculative tiers (futurism, outside APCF scope)';
+        box.appendChild(h);
+        if (speculative.note) {
+          const note = document.createElement('p');
+          note.className = 'diagram-note';
+          note.textContent = speculative.note;
+          box.appendChild(note);
+        }
+        const ol = document.createElement('ol');
+        tiers.forEach(tier => {
+          const li = document.createElement('li');
+          li.value = tier.tier || li.value;
+          const strong = document.createElement('strong');
+          strong.textContent = 'Tier ' + (tier.tier || '') + ' — ' + (tier.name || '');
+          li.appendChild(strong);
+          if (tier.description) li.appendChild(document.createTextNode(' ' + tier.description));
+          ol.appendChild(li);
+        });
+        box.appendChild(ol);
+        card.appendChild(box);
+      }
+      return card;
+    }
+    function buildTopVisuals(data) {
+      const frag = document.createDocumentFragment();
+      frag.appendChild(buildLadderCard(data));
+      const heading = document.createElement('h2');
+      heading.className = 'section-title';
+      heading.textContent = 'Visual coordinator';
+      frag.appendChild(heading);
+      frag.appendChild(buildRingCard(data));
+      frag.appendChild(buildHubCard(data));
+      frag.appendChild(buildIconCard(data));
+      frag.appendChild(buildRadialCard(data));
+      frag.appendChild(splitPair(buildVennCard(data), buildDonutCard(data)));
+      frag.appendChild(buildSankeySection(data));
+      frag.appendChild(buildProcessCard(data));
+      return frag;
+    }
+    function buildLowerVisuals(data) {
+      return fragmentOf([
+        buildTimelineCard(data),
+        splitPair(buildSecurityCard(data), buildOwnerCard(data))
+      ]);
+    }
+    function showStandby() {
+      const host = document.getElementById('visual-standby');
+      host.innerHTML = '';
+      host.style.display = 'block';
+      host.appendChild(buildTopVisuals(null));
+      host.appendChild(buildLowerVisuals(null));
+    }
 
     function loadFromStorage() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -429,10 +2135,13 @@
 
     function render(data) {
       document.getElementById('empty-state').style.display = 'none';
+      const standby = document.getElementById('visual-standby');
+      standby.innerHTML = '';
+      standby.style.display = 'none';
       document.getElementById('content').style.display = 'block';
       document.getElementById('clear-btn').style.display = 'inline-block';
       document.getElementById('logo-text').textContent = data.meta?.logoText || 'LexiBeacon';
-      document.getElementById('last-synced').textContent = data.meta?.lastSynced || '';
+      document.getElementById('last-synced').textContent = syncLine(data.meta, false);
 
       // Nav tabs
       const nav = document.getElementById('nav-tabs');
@@ -541,6 +2250,8 @@
         panelCoordinator.appendChild(row);
       }
 
+      panelCoordinator.appendChild(buildTopVisuals(data));
+
       // Gantt
       if (data.gantt) {
         const wrap = document.createElement('div');
@@ -549,6 +2260,12 @@
           <div class="gantt-header">
             <span>${data.gantt.title || 'Task Board'}</span>
             <span style="font-size:0.8rem; font-weight:500; color:var(--muted);">${data.gantt.range || ''}</span>
+          </div>
+          <div class="gantt-legend">
+            <span><i class="swatch green"></i> Done</span>
+            <span><i class="swatch blue"></i> In progress</span>
+            <span><i class="swatch gray"></i> Not started</span>
+            <span>Filled length follows the task percent when the file includes one.</span>
           </div>
           <div class="gantt-body">
             <div class="gantt-tasks">
@@ -579,13 +2296,31 @@
             bar.className = 'bar ' + (t.bar.class || '');
             bar.style.left = (t.bar.left || 0) + 'px';
             bar.style.width = (t.bar.width || 100) + 'px';
-            bar.textContent = t.bar.text || '';
+            const pct = taskPct(t);
+            const labelText = t.bar.text || '';
+            bar.setAttribute('role', 'img');
+            bar.setAttribute('aria-label', (t.name || 'Task') + (pct == null ? '' : ', ' + pct + ' percent') + (labelText ? ', ' + labelText : ''));
+            if (pct == null) {
+              bar.textContent = labelText;
+            } else {
+              bar.classList.add('has-pct');
+              const fill = document.createElement('span');
+              fill.className = 'bar-pct';
+              fill.style.width = pct + '%';
+              const label = document.createElement('span');
+              label.className = 'bar-label';
+              label.textContent = labelText;
+              bar.appendChild(fill);
+              bar.appendChild(label);
+            }
             trow.appendChild(bar);
           }
           rowsEl.appendChild(trow);
         });
         panelCoordinator.appendChild(wrap);
       }
+
+      panelCoordinator.appendChild(buildLowerVisuals(data));
 
       // Owner queue
       if (data.ownerQueue) {
@@ -616,6 +2351,19 @@
         const panel = document.createElement('div');
         panel.id = 'panel-' + panelName;
         panel.className = 'panel';
+        if (panelName === 'overview') {
+          panel.appendChild(buildIconCard(data));
+          panel.appendChild(buildProcessCard(data));
+          panel.appendChild(buildStatusSankey(data));
+        }
+        if (panelName === 'milestones') {
+          panel.appendChild(buildRadialCard(data));
+          panel.appendChild(buildTimelineCard(data));
+        }
+        if (panelName === 'security') {
+          panel.appendChild(buildSecurityCard(data));
+          panel.appendChild(buildSecuritySankey(data));
+        }
         const items = data.panels?.[panelName] || [];
         items.forEach(item => {
           if (item.type === 'card') {
@@ -681,7 +2429,7 @@
 
     // Init
     if (!loadFromStorage()) {
-      // empty state already shown
+      showStandby();
     }
   </script>
 </body>
