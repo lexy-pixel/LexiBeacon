@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LexiBeacon</title>
   <meta name="description" content="LexiBeacon — Local-only Project Coordinator Dashboard. Data stays on your device." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232563eb'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' font-family='Arial' fill='white' font-weight='700'%3EL%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f4f6f9;
@@ -126,7 +127,9 @@
     }
     .sidebar-item.active .dot { background: #3b82f6; }
     .sidebar-item .dot.green { background: #22c55e; }
-    .main { flex: 1; padding: 20px; overflow-x: auto; }
+    .main { flex: 1; padding: 20px; overflow-x: auto; min-width: 0; }
+    .nav-tabs { flex-wrap: wrap; }
+    .topbar-left, .topbar-right { flex-wrap: wrap; min-width: 0; }
     .safety-strip {
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
@@ -222,6 +225,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       overflow: hidden;
+      max-width: 100%;
     }
     .gantt-header {
       padding: 12px 16px;
@@ -260,7 +264,7 @@
     .gantt-row.pending { background: #fffbeb; }
     .gantt-row .task-name { flex: 1; font-weight: 500; padding-right: 8px; }
     .gantt-row .task-pct { width: 48px; text-align: right; font-weight: 700; font-size: 0.85rem; }
-    .gantt-timeline { flex: 1; overflow-x: auto; position: relative; }
+    .gantt-timeline { flex: 1; overflow-x: auto; position: relative; min-width: 0; max-width: 100%; }
     .timeline-header {
       display: flex;
       padding: 8px 0;
@@ -338,13 +342,113 @@
       color: var(--muted);
     }
     .empty-state h2 { font-size: 1.25rem; margin-bottom: 8px; color: var(--text); }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 6px 0 12px;
+    }
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .diagram-card h3 { font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; }
+    .diagram-note { color: var(--muted); font-size: 0.78rem; margin: 4px 0 12px; line-height: 1.4; }
+    .diagram-empty {
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      padding: 18px 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      background: var(--surface2);
+    }
+    .diagram-card svg { font-family: inherit; max-width: 100%; height: auto; display: block; }
+    .visual-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; align-items: stretch; }
+    .visual-split > .diagram-card { height: 100%; }
+    .ring-row, .icon-grid, .posture-grid, .owner-path {
+      display: grid;
+      gap: 10px;
+    }
+    .ring-row { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+    .icon-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
+    .ring-card, .area-tile, .posture-tile, .owner-step {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface2);
+      padding: 12px;
+    }
+    .ring-card { display: flex; align-items: center; gap: 12px; background: var(--surface); }
+    .ring-svg { width: 72px; height: 72px; flex-shrink: 0; }
+    .ring-num { font-size: 13px; font-weight: 700; fill: var(--text); }
+    .area-tile h4, .posture-tile h4, .owner-step h4 { font-size: 0.84rem; font-weight: 700; margin: 8px 0 2px; }
+    .area-icon, .posture-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .area-icon svg, .posture-icon svg { width: 20px; height: 20px; }
+    .tile-meta { font-size: 0.75rem; color: var(--muted); min-height: 1.1em; }
+    .legend { list-style: none; font-size: 0.8rem; margin: 0; padding: 0; }
+    .legend li { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; }
+    .legend .swatch, .gantt-legend .swatch {
+      width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex-shrink: 0; margin-top: 4px;
+    }
+    .legend-copy { display: flex; flex-direction: column; }
+    .legend-copy small { color: var(--muted); font-size: 0.72rem; }
+    .split-body { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .split-body svg { flex: 1 1 240px; }
+    .hub-key { list-style: none; margin: 12px 0 0; padding: 0; display: none; gap: 8px; }
+    .hub-key li { background: var(--surface2); border-radius: 6px; padding: 8px 10px; font-size: 0.8rem; }
+    .hub-key strong { display: block; }
+    .hub-key span { color: var(--muted); display: block; }
+    .gantt-legend {
+      display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+      padding: 8px 16px; border-bottom: 1px solid var(--border);
+      font-size: 0.75rem; color: var(--muted);
+    }
+    .gantt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .gantt-legend .swatch { margin-top: 0; }
+    .swatch.green { background: #22c55e; }
+    .swatch.blue { background: #3b82f6; }
+    .swatch.gray { background: #94a3b8; }
+    .swatch.orange { background: #f97316; }
+    .bar.has-pct { color: #0f172a; background: #e2e8f0; }
+    .bar.has-pct.green { background: #dcfce7; }
+    .bar.has-pct.blue { background: #dbeafe; }
+    .bar.has-pct.gray { background: #e2e8f0; }
+    .bar-pct { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+    .bar.has-pct.green .bar-pct { background: #22c55e; }
+    .bar.has-pct.blue .bar-pct { background: #3b82f6; }
+    .bar.has-pct.gray .bar-pct { background: #94a3b8; }
+    .bar-label { position: relative; z-index: 1; padding: 0 8px; }
+    .timeline-row { background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px); background-size: 70px 100%; }
+    .posture-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .posture-tile .state { font-size: 0.75rem; font-weight: 700; }
+    .posture-tile .state.ok { color: #15803d; }
+    .posture-tile .state.watch { color: #9a3412; }
+    .owner-path { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .owner-step { position: relative; }
+    .owner-step .action-num { margin-bottom: 8px; }
+    .owner-step p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
     @media (max-width: 900px) {
       .sidebar { display: none; }
       .stats-row { grid-template-columns: 1fr 1fr; }
       .gantt-tasks { width: 240px; }
+      .visual-split { grid-template-columns: 1fr; }
+      .hub-key { display: grid; }
     }
     @media (max-width: 600px) {
       .stats-row { grid-template-columns: 1fr; }
+      .ring-row { grid-template-columns: 1fr; }
+      .icon-grid { grid-template-columns: 1fr; }
       .gantt-body { flex-direction: column; }
       .gantt-tasks { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
       .topbar { height: auto; padding: 10px 14px; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -376,13 +480,956 @@
         <p>Import your private data package (JSON) to load the dashboard.<br>Everything stays on this device only.</p>
         <button class="btn primary" onclick="document.getElementById('file-input').click()" style="margin-top:16px;">Choose JSON File</button>
       </div>
+      <div id="visual-standby"></div>
       <div id="content" style="display:none;"></div>
     </main>
   </div>
 
   <script>
     const STORAGE_KEY = 'lexibeacon-data';
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const PALETTE = ['#1d4ed8', '#6d28d9', '#0e7490', '#15803d', '#c2410c', '#be185d', '#4338ca', '#0f766e'];
+    const STAGE_ORDER = ['proposed', 'progress', 'gated', 'complete'];
+    const STAGE_LABEL = { proposed: 'Proposed', progress: 'In progress', gated: 'Gated', complete: 'Complete' };
+    const STAGE_COLOR = { proposed: '#64748b', progress: '#1d4ed8', gated: '#c2410c', complete: '#15803d' };
     let currentData = null;
+    let svgSeq = 0;
+
+    function arr(v) { return Array.isArray(v) ? v : []; }
+    function clampPct(n) {
+      const x = typeof n === 'number' ? n : parseFloat(n);
+      if (!Number.isFinite(x)) return null;
+      return Math.max(0, Math.min(100, x));
+    }
+    function taskPct(t) {
+      if (!t) return null;
+      const direct = clampPct(t.pct);
+      if (direct != null && String(t.pct).trim() !== '') return direct;
+      const m = String(t.pct ?? '').match(/(\d+(?:\.\d+)?)/);
+      return m ? clampPct(m[1]) : null;
+    }
+    function clip(s, n) {
+      const t = String(s ?? '').replace(/\s+/g, ' ').trim();
+      if (t.length <= n) return t;
+      return t.slice(0, Math.max(1, n - 1)) + '…';
+    }
+    function parseISO(value) {
+      if (value == null || value === '') return null;
+      const m = String(value).match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return null;
+      const y = +m[1], mo = +m[2], d = +m[3];
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+      return dt;
+    }
+    function allISO(value) {
+      const out = [];
+      const re = /(\d{4}-\d{2}-\d{2})/g;
+      const s = String(value ?? '');
+      let m;
+      while ((m = re.exec(s))) {
+        const d = parseISO(m[1]);
+        if (d) out.push(d);
+      }
+      return out;
+    }
+    function fmtDate(dt) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return months[dt.getUTCMonth()] + ' ' + dt.getUTCDate() + ', ' + dt.getUTCFullYear();
+    }
+    function dayNum(dt) { return Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()) / 86400000; }
+    const STOP_WORDS = new Set(['this', 'that', 'with', 'from', 'your', 'have', 'will', 'into', 'over', 'than', 'then', 'them', 'they', 'were', 'been', 'when', 'what', 'into', 'only', 'each', 'such']);
+    function words(s) {
+      return new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOP_WORDS.has(w)));
+    }
+    function sharesWord(a, b) {
+      const B = words(b);
+      for (const w of words(a)) if (B.has(w)) return true;
+      return false;
+    }
+    function stageKey(item) {
+      const blob = [item.status, item.badgeClass, item.badge, item.progressClass].filter(Boolean).join(' ').toLowerCase();
+      if (/complete|\bdone\b|badge-done|badge-complete/.test(blob)) return 'complete';
+      if (/gat/.test(blob)) return 'gated';
+      if (/progress|pending|active/.test(blob)) return 'progress';
+      if (/propos|gray|grey|backlog/.test(blob)) return 'proposed';
+      const p = item.progress != null ? clampPct(item.progress) : taskPct(item);
+      if (p === 100) return 'complete';
+      if (p === 0) return 'proposed';
+      if (p != null) return 'progress';
+      return 'proposed';
+    }
+    function milestonesOf(data) {
+      return arr(data && data.panels && data.panels.milestones).filter(m => m && m.type !== 'card').map(m => {
+        let start = parseISO(m.start || m.date || m.due);
+        let end = parseISO(m.end);
+        if (!start || !end) {
+          const found = allISO(m.detail);
+          if (!start && found.length) start = found[0];
+          if (!end && found.length > 1) end = found[found.length - 1];
+        }
+        if (start && !end) end = start;
+        if (start && end && end < start) { const swap = start; start = end; end = swap; }
+        const progress = clampPct(m.progress);
+        return {
+          title: m.title || 'Milestone',
+          detail: m.detail || '',
+          badge: m.badge || '',
+          badgeClass: m.badgeClass || '',
+          progressClass: m.progressClass || '',
+          progress: progress,
+          start: start,
+          end: end,
+          stage: stageKey({ badge: m.badge, badgeClass: m.badgeClass, progressClass: m.progressClass, progress: progress, status: m.status })
+        };
+      });
+    }
+    function tasksOf(data) {
+      return arr(data && data.gantt && data.gantt.tasks).filter(t => t && (t.name || t.pct != null)).map(t => {
+        const progress = taskPct(t);
+        let start = parseISO(t.start || t.date);
+        let end = parseISO(t.end);
+        if (start && !end) end = start;
+        if (start && end && end < start) { const swap = start; start = end; end = swap; }
+        return {
+          title: t.name || 'Task',
+          name: t.name || 'Task',
+          progress: progress,
+          pct: progress,
+          status: t.status || '',
+          bar: t.bar || null,
+          start: start,
+          end: end,
+          stage: stageKey({ status: t.status, badge: t.badge, badgeClass: t.badgeClass, progress: progress, pct: t.pct })
+        };
+      });
+    }
+    function areasOf(data) {
+      if (!data) return [];
+      const work = arr(data.sidebar && data.sidebar.workOverview).filter(w => w && w.label);
+      if (work.length) return work.map(w => ({ label: String(w.label), dot: w.dot || '' }));
+      const cards = arr(data.panels && data.panels.overview).filter(c => c && c.title && c.type !== 'milestone');
+      if (cards.length) return cards.map(c => ({ label: String(c.title), dot: '' }));
+      return tasksOf(data).slice(0, 8).map(t => ({ label: t.title, dot: t.stage === 'complete' ? 'green' : '' }));
+    }
+    function projectTitle(data) {
+      if (!data || !data.meta) return 'Project';
+      if (data.meta.project) return String(data.meta.project);
+      if (data.meta.breadcrumb) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = String(data.meta.breadcrumb);
+        const text = (tmp.textContent || '').split('/').pop().trim();
+        if (text) return text;
+      }
+      return data.meta.logoText || 'Project';
+    }
+    function linkedTo(label, milestones, tasks) {
+      const ms = milestones.filter(m => sharesWord(label, m.title));
+      const ts = tasks.filter(t => sharesWord(label, t.title));
+      return { ms: ms, ts: ts };
+    }
+    function initialOf(label) {
+      const t = String(label || '').trim();
+      return t ? t.charAt(0).toUpperCase() : '•';
+    }
+    function areaBullets(area, milestones, tasks) {
+      const link = linkedTo(area.label, milestones, tasks);
+      const lines = [];
+      link.ms.forEach(m => {
+        if (lines.length >= 2) return;
+        lines.push(clip(m.title, 28) + (m.progress == null ? '' : ' · ' + Math.round(m.progress) + '%'));
+      });
+      link.ts.forEach(t => {
+        if (lines.length >= 2) return;
+        lines.push(clip(t.title, 28) + (t.progress == null ? '' : ' · ' + Math.round(t.progress) + '%'));
+      });
+      if (!lines.length) lines.push(area.dot === 'green' ? 'Marked on track' : 'No linked items');
+      return lines.slice(0, 2);
+    }
+    function meanPct(values) {
+      const nums = values.filter(v => v != null && Number.isFinite(v));
+      if (!nums.length) return null;
+      return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+    }
+    function svgEl(name, attrs, text) {
+      const node = document.createElementNS(SVG_NS, name);
+      if (attrs) Object.keys(attrs).forEach(k => {
+        if (attrs[k] != null) node.setAttribute(k, String(attrs[k]));
+      });
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function makeSvg(viewBox, label, desc) {
+      const id = 'd' + (++svgSeq);
+      const svg = svgEl('svg', { viewBox: viewBox, role: 'img', 'aria-labelledby': id + '-title ' + id + '-desc', width: '100%' });
+      svg.appendChild(svgEl('title', { id: id + '-title' }, label));
+      svg.appendChild(svgEl('desc', { id: id + '-desc' }, desc));
+      return svg;
+    }
+    function haloText(attrs, text) {
+      return svgEl('text', Object.assign({
+        fill: '#0f172a',
+        stroke: '#ffffff',
+        'stroke-width': '4',
+        'paint-order': 'stroke',
+        'stroke-linejoin': 'round',
+        'font-size': '12',
+        'font-weight': '700'
+      }, attrs), text);
+    }
+    function cardShell(title, note) {
+      const card = document.createElement('section');
+      card.className = 'diagram-card';
+      const h = document.createElement('h3');
+      h.textContent = title;
+      card.appendChild(h);
+      if (note) {
+        const p = document.createElement('p');
+        p.className = 'diagram-note';
+        p.textContent = note;
+        card.appendChild(p);
+      }
+      return card;
+    }
+    function emptyBox(message) {
+      const p = document.createElement('p');
+      p.className = 'diagram-empty';
+      p.textContent = message;
+      return p;
+    }
+    function iconGraphic(index) {
+      const paths = [
+        '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 4v2.2M12 17.8V20M4 12h2.2M17.8 12H20"/>',
+        '<path d="M12 4l8 4-8 4-8-4 8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/>',
+        '<path d="M12 3.5l7 3v5.5c0 3.8-2.8 6.6-7 8.5-4.2-1.9-7-4.7-7-8.5V6.5l7-3z"/>',
+        '<path d="M6 20V4"/><path d="M6 5h10.5L14 8.5 16.5 12H6"/>',
+        '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>',
+        '<circle cx="12" cy="12" r="8"/><path d="M8.2 12.2l2.6 2.6 5-5.2"/>',
+        '<path d="M13 3L5 13h6l-1 8 8-10h-6l1-8z"/>',
+        '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>'
+      ];
+      const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      svg.innerHTML = paths[index % paths.length];
+      return svg;
+    }
+    function ringGraphic(pct, color, label) {
+      const svg = svgEl('svg', { viewBox: '0 0 72 72', class: 'ring-svg', role: 'img' });
+      svg.appendChild(svgEl('title', null, label + ': ' + pct + '%'));
+      const c = 2 * Math.PI * 26;
+      svg.appendChild(svgEl('circle', { cx: '36', cy: '36', r: '26', fill: 'none', stroke: '#e2e8f0', 'stroke-width': '7' }));
+      const value = svgEl('circle', {
+        cx: '36', cy: '36', r: '26', fill: 'none', stroke: color, 'stroke-width': '7',
+        'stroke-linecap': 'round',
+        'stroke-dasharray': (Math.max(0, pct) / 100 * c) + ' ' + c,
+        transform: 'rotate(-90 36 36)'
+      });
+      svg.appendChild(value);
+      svg.appendChild(svgEl('text', { x: '36', y: '40', 'text-anchor': 'middle', class: 'ring-num' }, pct + '%'));
+      return svg;
+    }
+    function statPercent(s) {
+      if (!s || s.value == null) return null;
+      const m = String(s.value).match(/^\s*(\d+(?:\.\d+)?)\s*%\s*$/);
+      return m ? clampPct(m[1]) : null;
+    }
+    function pctColor(p) {
+      if (p >= 100) return '#15803d';
+      if (p >= 70) return '#1d4ed8';
+      if (p >= 30) return '#b45309';
+      return '#64748b';
+    }
+    function countStages(items) {
+      const counts = { proposed: 0, progress: 0, gated: 0, complete: 0 };
+      items.forEach(item => { counts[item.stage] = (counts[item.stage] || 0) + 1; });
+      return counts;
+    }
+    function classifyItem(item, queue) {
+      const planned = !!(item.start || item.bar);
+      const underway = item.progress != null ? (item.progress > 0 && item.progress < 100) : item.stage === 'progress';
+      const named = queue.some(q => sharesWord(item.title, (q.title || '') + ' ' + (q.detail || '')));
+      const ownerGate = item.stage === 'gated' || named;
+      return { planned: planned, underway: underway, ownerGate: ownerGate, title: item.title };
+    }
+    function buildRingCard(data) {
+      const card = cardShell('Progress rings', 'Each ring is a percent from the imported file: stat values written as percents, plus averages of task and milestone progress.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to fill these rings. Nothing is stored until you choose a file.'));
+        return card;
+      }
+      const row = document.createElement('div');
+      row.className = 'ring-row';
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      const specs = [];
+      arr(data.stats).forEach(s => {
+        const pct = statPercent(s);
+        if (pct == null) return;
+        specs.push({ label: s.label || 'Stat', pct: Math.round(pct), sub: s.sub || 'Imported stat', color: s.color || pctColor(pct) });
+      });
+      const scored = meanPct(milestones.map(m => m.progress).concat(tasks.map(t => t.progress)));
+      if (scored != null) specs.push({ label: 'Scored progress', pct: scored, sub: 'Mean of task and milestone percents', color: pctColor(scored) });
+      const msDone = milestones.filter(m => m.stage === 'complete' || m.progress === 100).length;
+      if (milestones.length) specs.push({ label: 'Milestones done', pct: Math.round(100 * msDone / milestones.length), sub: msDone + ' of ' + milestones.length, color: pctColor(100 * msDone / milestones.length) });
+      const taskDone = tasks.filter(t => t.stage === 'complete' || t.progress === 100).length;
+      if (tasks.length) specs.push({ label: 'Tasks done', pct: Math.round(100 * taskDone / tasks.length), sub: taskDone + ' of ' + tasks.length, color: pctColor(100 * taskDone / tasks.length) });
+      const total = milestones.length + tasks.length;
+      if (total) {
+        const open = milestones.concat(tasks).filter(item => item.stage !== 'complete' && item.progress !== 100).length;
+        specs.push({ label: 'Still open', pct: Math.round(100 * open / total), sub: open + ' of ' + total + ' not complete', color: '#1d4ed8' });
+      }
+      if (!specs.length) {
+        card.appendChild(emptyBox('No percentage values in this package. Add task pct, milestone progress, or a stat written like 40%.'));
+        return card;
+      }
+      specs.forEach(spec => {
+        const tile = document.createElement('article');
+        tile.className = 'ring-card';
+        tile.appendChild(ringGraphic(spec.pct, spec.color, spec.label));
+        const copy = document.createElement('div');
+        const label = document.createElement('div');
+        label.className = 'stat-label';
+        label.textContent = spec.label;
+        const sub = document.createElement('div');
+        sub.className = 'stat-sub';
+        sub.textContent = spec.sub;
+        copy.appendChild(label);
+        copy.appendChild(sub);
+        tile.appendChild(copy);
+        row.appendChild(tile);
+      });
+      card.appendChild(row);
+      return card;
+    }
+    function buildHubCard(data) {
+      const card = cardShell('Project hub', 'The center is this package’s project name. Surrounding areas come from work overview, otherwise overview cards, otherwise tasks. Bullets are milestones and tasks that share a word with that area.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to draw the project hub.'));
+        return card;
+      }
+      const areas = areasOf(data).slice(0, 8);
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      if (!areas.length) {
+        card.appendChild(emptyBox('No workstreams, overview cards, or tasks to place around the hub.'));
+        return card;
+      }
+      const title = projectTitle(data);
+      const descParts = areas.map(area => area.label + ': ' + areaBullets(area, milestones, tasks).join('; '));
+      const svg = makeSvg('0 0 1080 760', 'Project hub for ' + title, descParts.join('. '));
+      const cx = 540, cy = 370, orbit = 214;
+      areas.forEach((area, i) => {
+        const angle = -Math.PI / 2 + (i / areas.length) * Math.PI * 2;
+        const nx = cx + orbit * Math.cos(angle);
+        const ny = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const x1 = cx + 86 * Math.cos(angle);
+        const y1 = cy + 86 * Math.sin(angle);
+        const x2 = nx - 40 * Math.cos(angle);
+        const y2 = ny - 40 * Math.sin(angle);
+        const mx = (x1 + x2) / 2 - Math.sin(angle) * 26;
+        const my = (y1 + y2) / 2 + Math.cos(angle) * 26;
+        svg.appendChild(svgEl('path', {
+          d: 'M ' + x1 + ' ' + y1 + ' Q ' + mx + ' ' + my + ' ' + x2 + ' ' + y2,
+          fill: 'none', stroke: color, 'stroke-width': '2', 'stroke-opacity': '0.7'
+        }));
+      });
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '86', fill: '#0f172a' }));
+      const titleLines = clip(title, 22).split(' ');
+      if (titleLines.length > 2) {
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, clip(title, 18)));
+      } else if (titleLines.length === 2) {
+        svg.appendChild(svgEl('text', { x: cx, y: cy - 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, titleLines[0]));
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 14, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '15', 'font-weight': '700' }, titleLines[1]));
+      } else {
+        svg.appendChild(svgEl('text', { x: cx, y: cy + 5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '16', 'font-weight': '700' }, titleLines[0] || 'Project'));
+      }
+      svg.appendChild(svgEl('text', { x: cx, y: cy + 36, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '11', 'font-weight': '600' }, areas.length + (areas.length === 1 ? ' area' : ' areas')));
+      const list = document.createElement('ul');
+      list.className = 'hub-key';
+      areas.forEach((area, i) => {
+        const angle = -Math.PI / 2 + (i / areas.length) * Math.PI * 2;
+        const nx = cx + orbit * Math.cos(angle);
+        const ny = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const bullets = areaBullets(area, milestones, tasks);
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const anchor = cos > 0.35 ? 'start' : cos < -0.35 ? 'end' : 'middle';
+        const labelR = 36 + 22;
+        const tx = nx + cos * labelR;
+        const ty = ny + sin * labelR + (anchor === 'middle' ? 0 : -4);
+        const step = sin < -0.35 ? -15 : 15;
+        const group = svgEl('g', null);
+        group.appendChild(svgEl('title', null, area.label + '. ' + bullets.join('. ')));
+        group.appendChild(svgEl('circle', { cx: nx, cy: ny, r: '36', fill: color }));
+        group.appendChild(svgEl('text', { x: nx, y: ny + 6, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '18', 'font-weight': '800' }, initialOf(area.label)));
+        group.appendChild(svgEl('text', { x: tx, y: ty, 'text-anchor': anchor, fill: '#0f172a', 'font-size': '13', 'font-weight': '700' }, clip(area.label, 22)));
+        bullets.forEach((line, lineIndex) => {
+          group.appendChild(svgEl('text', { x: tx, y: ty + step * (lineIndex + 1), 'text-anchor': anchor, fill: '#64748b', 'font-size': '11' }, line));
+        });
+        svg.appendChild(group);
+        const li = document.createElement('li');
+        const strong = document.createElement('strong');
+        strong.textContent = area.label;
+        li.appendChild(strong);
+        bullets.forEach(line => {
+          const span = document.createElement('span');
+          span.textContent = line;
+          li.appendChild(span);
+        });
+        list.appendChild(li);
+      });
+      card.appendChild(svg);
+      card.appendChild(list);
+      return card;
+    }
+    function buildIconCard(data) {
+      const card = cardShell('Area chart', 'One tile per project area. The bar is the average progress of linked milestones and tasks.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to chart the project areas.'));
+        return card;
+      }
+      const areas = areasOf(data);
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      if (!areas.length) {
+        card.appendChild(emptyBox('No areas to chart yet. Add a work overview, overview cards, or tasks.'));
+        return card;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'icon-grid';
+      areas.forEach((area, i) => {
+        const link = linkedTo(area.label, milestones, tasks);
+        const pct = meanPct(link.ms.map(m => m.progress).concat(link.ts.map(t => t.progress)));
+        const color = PALETTE[i % PALETTE.length];
+        const tile = document.createElement('article');
+        tile.className = 'area-tile';
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'area-icon';
+        iconWrap.style.background = color + '1a';
+        iconWrap.style.color = color;
+        iconWrap.appendChild(iconGraphic(i));
+        const h = document.createElement('h4');
+        h.textContent = area.label;
+        const meta = document.createElement('div');
+        meta.className = 'tile-meta';
+        const linked = link.ms.length + link.ts.length;
+        meta.textContent = linked ? linked + ' linked' + (pct == null ? '' : ' · ' + pct + '%') : 'No linked items';
+        const bar = document.createElement('div');
+        bar.className = 'progress-wrap';
+        const track = document.createElement('div');
+        track.className = 'progress-bar';
+        track.setAttribute('role', 'img');
+        track.setAttribute('aria-label', area.label + (pct == null ? ', no progress percent' : ', ' + pct + ' percent'));
+        const fill = document.createElement('div');
+        fill.className = 'progress-fill';
+        fill.style.width = (pct == null ? 0 : pct) + '%';
+        fill.style.background = color;
+        track.appendChild(fill);
+        bar.appendChild(track);
+        const num = document.createElement('span');
+        num.className = 'progress-pct';
+        num.textContent = pct == null ? '—' : pct + '%';
+        bar.appendChild(num);
+        tile.appendChild(iconWrap);
+        tile.appendChild(h);
+        tile.appendChild(meta);
+        tile.appendChild(bar);
+        grid.appendChild(tile);
+      });
+      card.appendChild(grid);
+      return card;
+    }
+    function buildRadialCard(data) {
+      const card = cardShell('Numbered stages', 'Milestones in file order, arranged around a circle. The ring on each number is that milestone’s progress percent.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to number the stages.'));
+        return card;
+      }
+      const milestones = milestonesOf(data);
+      const source = milestones.length ? milestones : tasksOf(data).map(t => ({ title: t.title, progress: t.progress, stage: t.stage, badge: t.status || '' }));
+      const usingTasks = !milestones.length && source.length;
+      if (usingTasks) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent = 'No milestones in this package. Tasks are numbered around the circle instead. Each ring uses that task’s percent.';
+      }
+      if (!source.length) {
+        card.appendChild(emptyBox('No milestones or tasks to arrange.'));
+        return card;
+      }
+      const shown = source.slice(0, 12);
+      if (source.length > shown.length) {
+        const note = card.querySelector('.diagram-note');
+        if (note) note.textContent += ' Showing the first 12 of ' + source.length + '.';
+      }
+      const n = shown.length;
+      const desc = shown.map((item, i) => (i + 1) + '. ' + item.title + (item.progress == null ? '' : ' ' + Math.round(item.progress) + '%')).join('. ');
+      const svg = makeSvg('0 0 880 820', 'Numbered stages', desc);
+      const cx = 440, cy = 400, orbit = 248;
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: orbit, fill: 'none', stroke: '#e2e8f0', 'stroke-width': '2' }));
+      svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '78', fill: '#0f172a' }));
+      svg.appendChild(svgEl('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '16', 'font-weight': '700' }, usingTasks ? 'Tasks' : 'Stages'));
+      svg.appendChild(svgEl('text', { x: cx, y: cy + 18, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '12' }, String(source.length)));
+      shown.forEach((item, i) => {
+        const angle = -Math.PI / 2 + (i / n) * Math.PI * 2;
+        const x = cx + orbit * Math.cos(angle);
+        const y = cy + orbit * Math.sin(angle);
+        const color = PALETTE[i % PALETTE.length];
+        const pct = item.progress == null ? 0 : item.progress;
+        const circ = 2 * Math.PI * 28;
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, (i + 1) + '. ' + item.title + (item.progress == null ? '' : ', ' + Math.round(item.progress) + ' percent')));
+        g.appendChild(svgEl('circle', { cx: x, cy: y, r: '28', fill: '#ffffff', stroke: '#e2e8f0', 'stroke-width': '6' }));
+        if (item.progress != null && item.progress > 0) {
+          g.appendChild(svgEl('circle', {
+            cx: x, cy: y, r: '28', fill: 'none', stroke: color, 'stroke-width': '6', 'stroke-linecap': 'round',
+            'stroke-dasharray': (pct / 100 * circ) + ' ' + circ,
+            transform: 'rotate(-90 ' + x + ' ' + y + ')'
+          }));
+        }
+        g.appendChild(svgEl('circle', { cx: x, cy: y, r: '16', fill: color }));
+        g.appendChild(svgEl('text', { x: x, y: y + 4, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '12', 'font-weight': '800' }, String(i + 1)));
+        const tx = cx + (orbit + 78) * Math.cos(angle);
+        const ty = cy + (orbit + 70) * Math.sin(angle);
+        g.appendChild(svgEl('text', { x: tx, y: ty, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '12', 'font-weight': '700' }, clip(item.title, 22)));
+        g.appendChild(svgEl('text', { x: tx, y: ty + 15, 'text-anchor': 'middle', fill: '#64748b', 'font-size': '11' }, item.progress == null ? 'No percent' : Math.round(item.progress) + '%'));
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function vennRegions(items) {
+      const A = i => i.planned, B = i => i.underway, C = i => i.ownerGate;
+      return {
+        onlyA: items.filter(i => A(i) && !B(i) && !C(i)).length,
+        onlyB: items.filter(i => B(i) && !A(i) && !C(i)).length,
+        onlyC: items.filter(i => C(i) && !A(i) && !B(i)).length,
+        ab: items.filter(i => A(i) && B(i) && !C(i)).length,
+        ac: items.filter(i => A(i) && C(i) && !B(i)).length,
+        bc: items.filter(i => B(i) && C(i) && !A(i)).length,
+        abc: items.filter(i => A(i) && B(i) && C(i)).length
+      };
+    }
+    function buildVennCard(data) {
+      const card = cardShell('Where work overlaps', 'Three sets from the same tasks and milestones. Planned means a date or a schedule bar. Underway means progress strictly between 1 and 99. Owner gate means the item is gated or shares a word with an owner-queue entry.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to compare planned work, underway work, and owner gates.'));
+        return card;
+      }
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      const queue = arr(data.ownerQueue);
+      const items = milestones.concat(tasks).map(item => classifyItem(item, queue));
+      if (!items.length) {
+        card.appendChild(emptyBox('No tasks or milestones to compare.'));
+        return card;
+      }
+      const r = vennRegions(items);
+      const outside = items.filter(i => !i.planned && !i.underway && !i.ownerGate).length;
+      const body = document.createElement('div');
+      body.className = 'split-body';
+      const desc = 'Planned only ' + r.onlyA + ', underway only ' + r.onlyB + ', owner gate only ' + r.onlyC + ', planned and underway ' + r.ab + ', planned and owner gate ' + r.ac + ', underway and owner gate ' + r.bc + ', all three ' + r.abc + '.';
+      const svg = makeSvg('0 0 640 460', 'Overlap of planned work, underway work, and owner gates', desc);
+      function circle(cx, cy, fill) {
+        svg.appendChild(svgEl('circle', { cx: cx, cy: cy, r: '132', fill: fill, 'fill-opacity': '0.18', stroke: fill, 'stroke-width': '2' }));
+      }
+      circle(220, 180, '#1d4ed8');
+      circle(400, 180, '#15803d');
+      circle(310, 300, '#6d28d9');
+      const labels = [
+        [150, 150, r.onlyA],
+        [470, 150, r.onlyB],
+        [310, 390, r.onlyC],
+        [310, 128, r.ab],
+        [230, 268, r.ac],
+        [400, 268, r.bc],
+        [310, 214, r.abc]
+      ];
+      labels.forEach(entry => {
+        svg.appendChild(haloText({ x: entry[0], y: entry[1], 'text-anchor': 'middle', 'font-size': '18' }, String(entry[2])));
+      });
+      svg.appendChild(haloText({ x: 120, y: 52, 'text-anchor': 'start', fill: '#1d4ed8', 'font-size': '13' }, 'Planned'));
+      svg.appendChild(haloText({ x: 520, y: 52, 'text-anchor': 'end', fill: '#15803d', 'font-size': '13' }, 'Underway'));
+      svg.appendChild(haloText({ x: 310, y: 448, 'text-anchor': 'middle', fill: '#6d28d9', 'font-size': '13' }, 'Owner gate'));
+      body.appendChild(svg);
+      const legend = document.createElement('ul');
+      legend.className = 'legend';
+      [
+        ['#1d4ed8', 'Planned', 'Has a start date or a Gantt bar'],
+        ['#15803d', 'Underway', 'Progress is between 1% and 99%'],
+        ['#6d28d9', 'Owner gate', 'Gated, or named in the owner queue']
+      ].forEach(row => {
+        const li = document.createElement('li');
+        const sw = document.createElement('i');
+        sw.className = 'swatch';
+        sw.style.background = row[0];
+        const copy = document.createElement('span');
+        copy.className = 'legend-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = row[1];
+        const small = document.createElement('small');
+        small.textContent = row[2];
+        copy.appendChild(strong);
+        copy.appendChild(small);
+        li.appendChild(sw);
+        li.appendChild(copy);
+        legend.appendChild(li);
+      });
+      if (outside) {
+        const li = document.createElement('li');
+        li.textContent = outside + (outside === 1 ? ' item sits' : ' items sit') + ' outside all three sets.';
+        legend.appendChild(li);
+      }
+      body.appendChild(legend);
+      card.appendChild(body);
+      return card;
+    }
+    function sankeyLayout(sources, stageTotals) {
+      const top = 36, gap = 14, usable = 250;
+      const total = sources.reduce((sum, source) => sum + source.total, 0) || 1;
+      const scale = usable / total;
+      let y = top;
+      sources.forEach(source => {
+        source.y = y;
+        source.h = Math.max(source.total * scale, source.total ? 16 : 0);
+        y += source.h + gap;
+      });
+      y = top;
+      STAGE_ORDER.forEach(stage => {
+        const n = stageTotals[stage] || 0;
+        stageTotals[stage + 'Y'] = y;
+        stageTotals[stage + 'H'] = Math.max(n * scale, n ? 16 : 0);
+        y += (stageTotals[stage + 'H'] || 0) + gap;
+      });
+      sources.forEach(source => {
+        let cursor = source.y;
+        source.links = STAGE_ORDER.map(stage => {
+          const n = source.counts[stage] || 0;
+          const h = n * scale;
+          const link = { stage: stage, n: n, y1: cursor, h: h };
+          cursor += h;
+          return link;
+        });
+      });
+      const rightCursor = {};
+      STAGE_ORDER.forEach(stage => { rightCursor[stage] = stageTotals[stage + 'Y']; });
+      sources.forEach(source => {
+        source.links.forEach(link => {
+          link.y2 = rightCursor[link.stage];
+          rightCursor[link.stage] += link.h;
+        });
+      });
+    }
+    function buildSankeyCard(data) {
+      const card = cardShell('Stage flow', 'Band width is how many milestones or tasks are in that stage right now. This is a snapshot of the imported file, not a history of movement.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to show how many items sit in each stage.'));
+        return card;
+      }
+      const milestones = milestonesOf(data);
+      const tasks = tasksOf(data);
+      if (!milestones.length && !tasks.length) {
+        card.appendChild(emptyBox('No milestones or tasks to flow into stages.'));
+        return card;
+      }
+      const sources = [];
+      if (milestones.length) sources.push({ name: 'Milestones', counts: countStages(milestones), total: milestones.length });
+      if (tasks.length) sources.push({ name: 'Tasks', counts: countStages(tasks), total: tasks.length });
+      const stageTotals = countStages(milestones.concat(tasks));
+      sankeyLayout(sources, stageTotals);
+      const desc = sources.map(s => s.name + ' ' + s.total).join(', ') + '. ' + STAGE_ORDER.map(stage => STAGE_LABEL[stage] + ' ' + (stageTotals[stage] || 0)).join(', ') + '.';
+      const svg = makeSvg('0 0 860 340', 'Flow of milestones and tasks into stages', desc);
+      sources.forEach(source => {
+        source.links.forEach(link => {
+          if (!link.n) return;
+          const x1 = 168, x2 = 560;
+          const c = (x2 - x1) / 2;
+          const d = 'M ' + x1 + ' ' + link.y1 +
+            ' C ' + (x1 + c) + ' ' + link.y1 + ', ' + (x2 - c) + ' ' + link.y2 + ', ' + x2 + ' ' + link.y2 +
+            ' L ' + x2 + ' ' + (link.y2 + link.h) +
+            ' C ' + (x2 - c) + ' ' + (link.y2 + link.h) + ', ' + (x1 + c) + ' ' + (link.y1 + link.h) + ', ' + x1 + ' ' + (link.y1 + link.h) + ' Z';
+          const path = svgEl('path', { d: d, fill: STAGE_COLOR[link.stage], 'fill-opacity': '0.35' });
+          path.appendChild(svgEl('title', null, source.name + ' to ' + STAGE_LABEL[link.stage] + ': ' + link.n));
+          svg.appendChild(path);
+        });
+      });
+      sources.forEach(source => {
+        svg.appendChild(svgEl('rect', { x: '24', y: source.y, width: '144', height: source.h, rx: '8', fill: '#0f172a' }));
+        svg.appendChild(svgEl('text', { x: '96', y: source.y + source.h / 2 - 2, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '13', 'font-weight': '700' }, source.name));
+        svg.appendChild(svgEl('text', { x: '96', y: source.y + source.h / 2 + 14, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': '11' }, source.total + (source.total === 1 ? ' item' : ' items')));
+      });
+      STAGE_ORDER.forEach(stage => {
+        const y = stageTotals[stage + 'Y'];
+        const h = stageTotals[stage + 'H'];
+        if (!h) return;
+        svg.appendChild(svgEl('rect', { x: '560', y: y, width: '250', height: h, rx: '8', fill: STAGE_COLOR[stage] }));
+        const label = STAGE_LABEL[stage] + ' · ' + (stageTotals[stage] || 0);
+        svg.appendChild(svgEl('text', { x: '685', y: y + Math.max(16, h / 2 + 4), 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '13', 'font-weight': '700' }, label));
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function buildDonutCard(data) {
+      const card = cardShell('Stage mix', 'Share of milestones and tasks in each stage.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to see the stage mix.'));
+        return card;
+      }
+      const items = milestonesOf(data).concat(tasksOf(data));
+      if (!items.length) {
+        card.appendChild(emptyBox('No milestones or tasks to mix.'));
+        return card;
+      }
+      const counts = countStages(items);
+      const total = items.length;
+      const body = document.createElement('div');
+      body.className = 'split-body';
+      const desc = STAGE_ORDER.map(stage => STAGE_LABEL[stage] + ' ' + counts[stage]).join(', ') + '. Total ' + total + '.';
+      const svg = makeSvg('0 0 240 240', 'Stage mix', desc);
+      const circ = 2 * Math.PI * 78;
+      let offset = 0;
+      svg.appendChild(svgEl('circle', { cx: '120', cy: '120', r: '78', fill: 'none', stroke: '#e2e8f0', 'stroke-width': '26' }));
+      STAGE_ORDER.forEach(stage => {
+        const n = counts[stage];
+        if (!n) return;
+        const len = n / total * circ;
+        const slice = svgEl('circle', {
+          cx: '120', cy: '120', r: '78', fill: 'none', stroke: STAGE_COLOR[stage], 'stroke-width': '26',
+          'stroke-dasharray': len + ' ' + (circ - len),
+          'stroke-dashoffset': String(-offset),
+          transform: 'rotate(-90 120 120)'
+        });
+        slice.appendChild(svgEl('title', null, STAGE_LABEL[stage] + ': ' + n));
+        svg.appendChild(slice);
+        offset += len;
+      });
+      svg.appendChild(svgEl('text', { x: '120', y: '116', 'text-anchor': 'middle', fill: '#0f172a', 'font-size': '28', 'font-weight': '800' }, String(total)));
+      svg.appendChild(svgEl('text', { x: '120', y: '136', 'text-anchor': 'middle', fill: '#64748b', 'font-size': '12' }, total === 1 ? 'item' : 'items'));
+      body.appendChild(svg);
+      const legend = document.createElement('ul');
+      legend.className = 'legend';
+      STAGE_ORDER.forEach(stage => {
+        const li = document.createElement('li');
+        const sw = document.createElement('i');
+        sw.className = 'swatch';
+        sw.style.background = STAGE_COLOR[stage];
+        const copy = document.createElement('span');
+        copy.className = 'legend-copy';
+        const strong = document.createElement('strong');
+        strong.textContent = STAGE_LABEL[stage];
+        const small = document.createElement('small');
+        const n = counts[stage];
+        small.textContent = n + (n === 1 ? ' item' : ' items') + ' · ' + Math.round(100 * n / total) + '%';
+        copy.appendChild(strong);
+        copy.appendChild(small);
+        li.appendChild(sw);
+        li.appendChild(copy);
+        legend.appendChild(li);
+      });
+      body.appendChild(legend);
+      card.appendChild(body);
+      return card;
+    }
+    function buildTimelineCard(data) {
+      const card = cardShell('Milestone horizon', 'Placed from milestone start, end, date, or due fields, or from YYYY-MM-DD dates written in the detail. File order is not used; earlier dates sit first.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to plot milestone dates.'));
+        return card;
+      }
+      const events = milestonesOf(data).filter(m => m.start).map(m => ({
+        title: m.title,
+        start: m.start,
+        end: m.end || m.start,
+        progress: m.progress,
+        stage: m.stage
+      })).sort((a, b) => a.start - b.start);
+      if (!events.length) {
+        card.appendChild(emptyBox('No milestone dates in this package. Add start, end, date, or due as YYYY-MM-DD.'));
+        return card;
+      }
+      const minDay = Math.min.apply(null, events.map(e => dayNum(e.start))) - 3;
+      const maxDay = Math.max.apply(null, events.map(e => dayNum(e.end))) + 3;
+      const span = Math.max(1, maxDay - minDay);
+      events.forEach((event, index) => { event.lane = index; });
+      const laneH = 42;
+      const height = 78 + events.length * laneH;
+      const desc = events.map(e => e.title + ' ' + fmtDate(e.start) + ' to ' + fmtDate(e.end)).join('. ');
+      const svg = makeSvg('0 0 920 ' + height, 'Milestone dates', desc);
+      svg.appendChild(svgEl('line', { x1: '70', y1: '42', x2: '890', y2: '42', stroke: '#e2e8f0', 'stroke-width': '2' }));
+      const ticks = 6;
+      for (let i = 0; i <= ticks; i++) {
+        const day = minDay + span * (i / ticks);
+        const x = 70 + (820 * i / ticks);
+        const dt = new Date(day * 86400000);
+        svg.appendChild(svgEl('line', { x1: x, y1: '36', x2: x, y2: '46', stroke: '#94a3b8' }));
+        svg.appendChild(svgEl('text', { x: x, y: '24', 'text-anchor': 'middle', fill: '#64748b', 'font-size': '11' }, fmtDate(dt).replace(/, \d{4}$/, '')));
+      }
+      events.forEach(event => {
+        const x1 = 70 + 820 * ((dayNum(event.start) - minDay) / span);
+        const x2 = 70 + 820 * ((dayNum(event.end) - minDay) / span);
+        const width = Math.max(8, x2 - x1);
+        const y = 64 + event.lane * laneH;
+        const color = STAGE_COLOR[event.stage] || '#1d4ed8';
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, event.title + ', ' + fmtDate(event.start) + ' to ' + fmtDate(event.end) + (event.progress == null ? '' : ', ' + Math.round(event.progress) + ' percent')));
+        g.appendChild(svgEl('rect', { x: x1, y: y, width: width, height: '16', rx: '8', fill: color, opacity: '0.25' }));
+        if (event.progress != null && event.progress > 0) {
+          const fillW = Math.max(6, width * event.progress / 100);
+          g.appendChild(svgEl('rect', { x: x1, y: y, width: Math.min(width, fillW), height: '16', rx: '8', fill: color }));
+        } else if (event.progress == null) {
+          g.appendChild(svgEl('rect', { x: x1, y: y, width: width, height: '16', rx: '8', fill: color }));
+        }
+        const label = clip(event.title, 36) + (event.progress == null ? '' : ' · ' + Math.round(event.progress) + '%');
+        const labelW = label.length * 6.6;
+        let labelX = x1 + width + 8;
+        let anchor = 'start';
+        if (labelX + labelW > 900) {
+          if (x1 - 8 - labelW > 70) {
+            labelX = x1 - 8;
+            anchor = 'end';
+          } else {
+            labelX = Math.min(x1 + 8, 890 - labelW);
+            anchor = 'start';
+          }
+        }
+        g.appendChild(svgEl('text', {
+          x: labelX, y: y + 12, 'text-anchor': anchor, fill: '#0f172a', 'font-size': '12', 'font-weight': '650'
+        }, label));
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      return card;
+    }
+    function buildSecurityCard(data) {
+      const card = cardShell('Safety posture', 'Signals from the safety posture list. A green dot is shown as marked clear. Anything else is shown as not marked clear. Security cards from the file are listed beside them.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to show safety posture.'));
+        return card;
+      }
+      const posture = arr(data.sidebar && data.sidebar.safetyPosture).filter(item => item && item.label);
+      const cards = arr(data.panels && data.panels.security).filter(item => item && item.title);
+      if (!posture.length && !cards.length) {
+        card.appendChild(emptyBox('No safety posture rows or security cards in this package.'));
+        return card;
+      }
+      if (posture.length) {
+        const grid = document.createElement('div');
+        grid.className = 'posture-grid';
+        posture.forEach(item => {
+          const ok = item.dot === 'green';
+          const tile = document.createElement('article');
+          tile.className = 'posture-tile';
+          const iconWrap = document.createElement('div');
+          iconWrap.className = 'posture-icon';
+          iconWrap.style.background = ok ? '#dcfce7' : '#ffedd5';
+          iconWrap.style.color = ok ? '#15803d' : '#c2410c';
+          iconWrap.appendChild(iconGraphic(2));
+          const h = document.createElement('h4');
+          h.textContent = item.label;
+          const state = document.createElement('div');
+          state.className = 'state ' + (ok ? 'ok' : 'watch');
+          state.textContent = ok ? 'Marked clear' : 'Not marked clear';
+          tile.appendChild(iconWrap);
+          tile.appendChild(h);
+          tile.appendChild(state);
+          grid.appendChild(tile);
+        });
+        card.appendChild(grid);
+      }
+      if (cards.length) {
+        const list = document.createElement('div');
+        list.style.marginTop = posture.length ? '12px' : '0';
+        cards.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'milestone';
+          const h = document.createElement('div');
+          h.className = 'milestone-title';
+          h.textContent = item.title;
+          row.appendChild(h);
+          const plain = document.createElement('div');
+          plain.className = 'milestone-detail';
+          const tmp = document.createElement('div');
+          tmp.innerHTML = String(item.content || '');
+          plain.textContent = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+          if (plain.textContent) row.appendChild(plain);
+          list.appendChild(row);
+        });
+        card.appendChild(list);
+      }
+      return card;
+    }
+    function buildOwnerCard(data) {
+      const card = cardShell('Owner queue', 'Priority order from the imported queue. The number is the file’s own num field.');
+      if (!data) {
+        card.appendChild(emptyBox('Import a JSON package to show the owner queue.'));
+        return card;
+      }
+      const queue = arr(data.ownerQueue);
+      if (!queue.length) {
+        card.appendChild(emptyBox('No owner actions in this package.'));
+        return card;
+      }
+      const path = document.createElement('div');
+      path.className = 'owner-path';
+      queue.forEach((item, index) => {
+        const step = document.createElement('article');
+        step.className = 'owner-step';
+        const num = document.createElement('div');
+        num.className = 'action-num';
+        num.textContent = item.num != null ? item.num : index + 1;
+        const h = document.createElement('h4');
+        h.textContent = item.title || 'Action';
+        step.appendChild(num);
+        step.appendChild(h);
+        if (item.detail) {
+          const p = document.createElement('p');
+          p.textContent = item.detail;
+          step.appendChild(p);
+        }
+        path.appendChild(step);
+      });
+      card.appendChild(path);
+      return card;
+    }
+    function fragmentOf(nodes) {
+      const frag = document.createDocumentFragment();
+      nodes.forEach(node => frag.appendChild(node));
+      return frag;
+    }
+    function splitPair(left, right) {
+      const wrap = document.createElement('div');
+      wrap.className = 'visual-split';
+      wrap.appendChild(left);
+      wrap.appendChild(right);
+      return wrap;
+    }
+    function buildTopVisuals(data) {
+      const frag = document.createDocumentFragment();
+      const heading = document.createElement('h2');
+      heading.className = 'section-title';
+      heading.textContent = 'Visual coordinator';
+      frag.appendChild(heading);
+      frag.appendChild(buildRingCard(data));
+      frag.appendChild(buildHubCard(data));
+      frag.appendChild(buildIconCard(data));
+      frag.appendChild(buildRadialCard(data));
+      frag.appendChild(splitPair(buildVennCard(data), buildDonutCard(data)));
+      frag.appendChild(buildSankeyCard(data));
+      return frag;
+    }
+    function buildLowerVisuals(data) {
+      return fragmentOf([
+        buildTimelineCard(data),
+        splitPair(buildSecurityCard(data), buildOwnerCard(data))
+      ]);
+    }
+    function showStandby() {
+      const host = document.getElementById('visual-standby');
+      host.innerHTML = '';
+      host.style.display = 'block';
+      host.appendChild(buildTopVisuals(null));
+      host.appendChild(buildLowerVisuals(null));
+    }
 
     function loadFromStorage() {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -429,6 +1476,9 @@
 
     function render(data) {
       document.getElementById('empty-state').style.display = 'none';
+      const standby = document.getElementById('visual-standby');
+      standby.innerHTML = '';
+      standby.style.display = 'none';
       document.getElementById('content').style.display = 'block';
       document.getElementById('clear-btn').style.display = 'inline-block';
       document.getElementById('logo-text').textContent = data.meta?.logoText || 'LexiBeacon';
@@ -541,6 +1591,8 @@
         panelCoordinator.appendChild(row);
       }
 
+      panelCoordinator.appendChild(buildTopVisuals(data));
+
       // Gantt
       if (data.gantt) {
         const wrap = document.createElement('div');
@@ -549,6 +1601,12 @@
           <div class="gantt-header">
             <span>${data.gantt.title || 'Task Board'}</span>
             <span style="font-size:0.8rem; font-weight:500; color:var(--muted);">${data.gantt.range || ''}</span>
+          </div>
+          <div class="gantt-legend">
+            <span><i class="swatch green"></i> Done</span>
+            <span><i class="swatch blue"></i> In progress</span>
+            <span><i class="swatch gray"></i> Not started</span>
+            <span>Filled length follows the task percent when the file includes one.</span>
           </div>
           <div class="gantt-body">
             <div class="gantt-tasks">
@@ -579,13 +1637,31 @@
             bar.className = 'bar ' + (t.bar.class || '');
             bar.style.left = (t.bar.left || 0) + 'px';
             bar.style.width = (t.bar.width || 100) + 'px';
-            bar.textContent = t.bar.text || '';
+            const pct = taskPct(t);
+            const labelText = t.bar.text || '';
+            bar.setAttribute('role', 'img');
+            bar.setAttribute('aria-label', (t.name || 'Task') + (pct == null ? '' : ', ' + pct + ' percent') + (labelText ? ', ' + labelText : ''));
+            if (pct == null) {
+              bar.textContent = labelText;
+            } else {
+              bar.classList.add('has-pct');
+              const fill = document.createElement('span');
+              fill.className = 'bar-pct';
+              fill.style.width = pct + '%';
+              const label = document.createElement('span');
+              label.className = 'bar-label';
+              label.textContent = labelText;
+              bar.appendChild(fill);
+              bar.appendChild(label);
+            }
             trow.appendChild(bar);
           }
           rowsEl.appendChild(trow);
         });
         panelCoordinator.appendChild(wrap);
       }
+
+      panelCoordinator.appendChild(buildLowerVisuals(data));
 
       // Owner queue
       if (data.ownerQueue) {
@@ -616,6 +1692,12 @@
         const panel = document.createElement('div');
         panel.id = 'panel-' + panelName;
         panel.className = 'panel';
+        if (panelName === 'overview') panel.appendChild(buildIconCard(data));
+        if (panelName === 'milestones') {
+          panel.appendChild(buildRadialCard(data));
+          panel.appendChild(buildTimelineCard(data));
+        }
+        if (panelName === 'security') panel.appendChild(buildSecurityCard(data));
         const items = data.panels?.[panelName] || [];
         items.forEach(item => {
           if (item.type === 'card') {
@@ -681,7 +1763,7 @@
 
     // Init
     if (!loadFromStorage()) {
-      // empty state already shown
+      showStandby();
     }
   </script>
 </body>
