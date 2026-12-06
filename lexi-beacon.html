@@ -367,6 +367,57 @@
       font-size: 0.82rem;
       background: var(--surface2);
     }
+    #last-synced { max-width: min(680px, 48vw); white-space: normal; line-height: 1.35; text-align: right; }
+    .ladder-stage {
+      border-left: 3px solid #4338ca;
+      background: var(--surface2);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+    .ladder-stage h4 { font-size: 0.9rem; margin-bottom: 4px; }
+    .ladder-stage p { font-size: 0.82rem; margin-top: 4px; }
+    .ladder-stage .ladder-k {
+      display: block;
+      margin-top: 6px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .ladder-stage.hypothetical {
+      border-left-style: dashed;
+      border-left-color: #94a3b8;
+      background: #f8fafc;
+      color: #475569;
+    }
+    .ladder-badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #475569;
+      border: 1px dashed #94a3b8;
+      border-radius: 999px;
+      padding: 2px 8px;
+      vertical-align: middle;
+    }
+    .ladder-transitions { margin: 8px 0 0 18px; font-size: 0.82rem; }
+    .ladder-transitions li { margin: 6px 0; }
+    .ladder-spec {
+      margin-top: 14px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #64748b;
+    }
+    .ladder-spec h4 { color: #475569; font-size: 0.88rem; margin-bottom: 4px; }
+    .ladder-spec ol { margin: 8px 0 0 18px; }
+    .ladder-spec li { margin: 6px 0; }
     .diagram-card svg { font-family: inherit; max-width: 100%; height: auto; display: block; }
     .visual-split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; align-items: stretch; }
     .sankey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
@@ -446,6 +497,7 @@
       .gantt-tasks { width: 240px; }
       .visual-split, .sankey-grid { grid-template-columns: 1fr; }
       .hub-key { display: grid; }
+      #last-synced { max-width: 100%; text-align: left; }
     }
     @media (max-width: 600px) {
       .stats-row { grid-template-columns: 1fr; }
@@ -467,7 +519,7 @@
       <div class="nav-tabs" id="nav-tabs"></div>
     </div>
     <div class="topbar-right">
-      <span id="last-synced">No data loaded</span>
+      <span id="last-synced">Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.</span>
       <button class="btn primary" id="import-btn">Import Data</button>
       <button class="btn" id="clear-btn" style="display:none;">Clear</button>
       <input type="file" id="file-input" accept=".json" style="display:none;" />
@@ -1757,8 +1809,260 @@
       wrap.appendChild(right);
       return wrap;
     }
+    const DEFAULT_SYNC_LINE = 'Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.';
+    const DEFAULT_LADDER = {
+      title: 'AI Progression Ladder',
+      note: 'Industry/capability framework, not the APCF internal roadmap',
+      stages: [
+        { stage: 1, name: 'Rule-Based / Narrow AI', description: 'Follows predefined rules or performs a specific task such as spam filtering, routing, or game-playing.', humanRole: 'Defines the rules and controls every action.', apcfPlacement: 'Baseline automation layer (Apps Script rules & hard-coded guards)' },
+        { stage: 2, name: 'Generative AI', description: 'Creates text, code, images, audio, or other content from prompts, then waits for further instructions.', humanRole: 'Provides prompts and decides what to do with outputs.', apcfPlacement: 'Verified Today (v1.x core)' },
+        { stage: 3, name: 'Single AI Agent', description: 'Uses memory, planning, and external tools to complete multi-step goals with limited autonomy.', humanRole: 'Sets objectives and reviews results.', apcfPlacement: 'Verified Today (v1.x Gemini skills & persistent Drive state)' },
+        { stage: 4, name: 'Multi-Agent System (MAS)', description: 'Multiple specialized agents collaborate, share information, and validate each other\'s work under orchestration.', humanRole: 'Designs workflows and handles exceptions.', apcfPlacement: 'Manual Collaboration Today -> Near-Term Target (v2.0 automated handoffs)' },
+        { stage: 5, name: 'Autonomous Organization', description: 'AI manages ongoing business functions, departments, and operational processes with minimal intervention.', humanRole: 'Establishes policy, budgets, constraints, and oversight.', apcfPlacement: 'Long-Term Vision Target (Complete Project Agency — Project-Scale Autonomous Organization)' },
+        { stage: 6, name: 'Autonomous Ecosystem', description: 'Multiple AI-driven organizations interact, negotiate, transact, and coordinate across digital and physical systems.', humanRole: 'Defines governance, compliance, and authority structures.', apcfPlacement: 'Future Multi-Project Portfolio (Early Stage 6 — Conceptual)' },
+        { stage: 7, name: 'Self-Evolving Intelligence (ASI)', description: 'Hypothetical superintelligence capable of redesigning itself, accelerating scientific discovery, and exceeding human cognitive abilities.', humanRole: 'Serves as ethical steward and establishes human values and goals.', apcfPlacement: 'Hypothetical — Outside APCF Scope', hypothetical: true, badge: 'Hypothetical — Outside APCF Scope' }
+      ],
+      transitions: [
+        { label: 'Stages 1 -> 2 (Execution -> Generation):', text: 'AI moves from following explicit instructions to generating novel outputs from context and training.' },
+        { label: 'Stages 3 -> 4 (Prompting -> Delegation):', text: 'Users stop directing every step and assign goals to autonomous agents that plan and collaborate.' },
+        { label: 'Stages 5 -> 6 (Tasks -> Operations):', text: 'AI expands from managing isolated workflows to coordinating entire organizations and external networks.' },
+        { label: 'Stage 7 (Optimization -> Invention):', text: 'Theoretical systems no longer rely on human engineers for improvement and develop new capabilities independently.' }
+      ],
+      speculative: {
+        heading: 'Speculative tiers (futurism, outside APCF scope)',
+        note: 'Futurism / Theoretical Only — Outside APCF Scope',
+        tiers: [
+          { tier: 8, name: 'Collective Superintelligence (Global Brain / Networked ASI / Hive Intelligence)', description: 'Multiple ASIs operate as a coordinated network sharing knowledge and computational resources.' },
+          { tier: 9, name: 'Cosmic-Scale Intelligence (Kardashev Scale / Dyson Sphere / Matrioshka Brain concepts)', description: 'Computation supported by stellar or galactic-scale energy resources.' },
+          { tier: 10, name: 'Post-Physical or Fundamental-Limits Intelligence', description: 'Intelligence operating near the fundamental physical limits of matter, energy, and information processing.' }
+        ]
+      }
+    };
+    function isTimestamp(value) {
+      return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && !Number.isNaN(Date.parse(value));
+    }
+    function formatIndianapolis(iso) {
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return null;
+      let parts;
+      try {
+        parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Indianapolis',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+          timeZoneName: 'short'
+        }).formatToParts(date);
+      } catch (e) {
+        return null;
+      }
+      const pick = type => {
+        const part = parts.find(item => item.type === type);
+        return part ? part.value : '';
+      };
+      const hour = pick('hour') === '24' ? '00' : pick('hour');
+      return pick('year') + '-' + pick('month') + '-' + pick('day') + ' ' + hour + ':' + pick('minute') + ' ' + pick('timeZoneName');
+    }
+    function grokClause(status) {
+      if (!status || typeof status !== 'object') return '';
+      const version = status.version ? String(status.version) : '';
+      const passed = Number(status.passed);
+      const total = Number(status.total);
+      const hasCounts = Number.isFinite(passed) && Number.isFinite(total);
+      const counts = hasCounts ? passed + '/' + total : '';
+      const pass = hasCounts && total > 0 && passed === total ? ' PASS' : '';
+      return ('Grok ' + version + ' ' + counts + pass).replace(/\s+/g, ' ').trim();
+    }
+    function syncLine(meta, useDefault) {
+      if (!meta) return useDefault ? DEFAULT_SYNC_LINE : '';
+      const parts = [];
+      if (isTimestamp(meta.lastSynced)) {
+        const formatted = formatIndianapolis(meta.lastSynced);
+        parts.push('Last Synced ' + (formatted || meta.lastSynced) + ' (' + meta.lastSynced + ')');
+      } else if (meta.lastSynced) {
+        const text = String(meta.lastSynced);
+        parts.push(/^last synced/i.test(text) ? text : 'Last Synced ' + text);
+      }
+      if (meta.liveStatus) parts.push(String(meta.liveStatus));
+      const grok = grokClause(meta.grokStatus);
+      if (grok) parts.push(grok);
+      if (!parts.length) return useDefault ? DEFAULT_SYNC_LINE : '';
+      return parts.join(' · ');
+    }
+    function ladderOf(data) {
+      if (!data) return DEFAULT_LADDER;
+      if (data.aiProgressionLadder && typeof data.aiProgressionLadder === 'object') return data.aiProgressionLadder;
+      return null;
+    }
+    function stageIsHypothetical(stage) {
+      if (!stage) return false;
+      if (stage.hypothetical || stage.badge) return true;
+      return /outside apcf scope/i.test(String(stage.apcfPlacement || '') + ' ' + String(stage.name || ''));
+    }
+    function buildLadderCard(data) {
+      const ladder = ladderOf(data);
+      const card = cardShell(
+        (ladder && ladder.title) || 'AI Progression Ladder',
+        (ladder && ladder.note) || 'Industry/capability framework, not the APCF internal roadmap'
+      );
+      if (!ladder) {
+        card.appendChild(emptyBox('No AI progression ladder in this package. Add aiProgressionLadder to the imported JSON.'));
+        return card;
+      }
+      const stages = arr(ladder.stages);
+      if (!stages.length) {
+        card.appendChild(emptyBox('The AI progression ladder in this package has no stages.'));
+        return card;
+      }
+      const stepW = 118;
+      const stepH = 54;
+      const height = 78 + stages.length * 62;
+      const width = 980;
+      const desc = stages.map(stage => 'Stage ' + stage.stage + ' ' + stage.name + '. ' + (stage.description || '')).join(' ');
+      const svg = makeSvg('0 0 ' + width + ' ' + height, card.querySelector('h3').textContent, desc);
+      const colors = ['#334155', '#0f766e', '#0369a1', '#4338ca', '#6d28d9', '#9d174d'];
+      stages.forEach((stage, index) => {
+        const hyp = stageIsHypothetical(stage);
+        const x = 28 + index * 132;
+        const y = height - 70 - index * 62;
+        const color = hyp ? '#e2e8f0' : colors[index % colors.length];
+        const g = svgEl('g', null);
+        g.appendChild(svgEl('title', null, 'Stage ' + stage.stage + '. ' + stage.name + '. ' + (stage.description || '') + ' Human role: ' + (stage.humanRole || '') + ' APCF placement: ' + (stage.apcfPlacement || '')));
+        if (index > 0) {
+          const prevX = 28 + (index - 1) * 132;
+          const prevY = height - 70 - (index - 1) * 62;
+          g.appendChild(svgEl('path', {
+            d: 'M ' + (prevX + stepW) + ' ' + (prevY + stepH) + ' L ' + (prevX + stepW) + ' ' + (y + stepH) + ' L ' + x + ' ' + (y + stepH),
+            fill: 'none',
+            stroke: hyp ? '#cbd5e1' : '#94a3b8',
+            'stroke-width': '8',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round'
+          }));
+        }
+        g.appendChild(svgEl('rect', {
+          x: x, y: y, width: stepW, height: stepH, rx: '8',
+          fill: color,
+          stroke: hyp ? '#94a3b8' : 'none',
+          'stroke-width': hyp ? '1.5' : '0',
+          'stroke-dasharray': hyp ? '5 4' : null
+        }));
+        g.appendChild(svgEl('text', {
+          x: x + 12, y: y + 22, fill: hyp ? '#64748b' : '#ffffff', 'font-size': '12', 'font-weight': '800'
+        }, String(stage.stage)));
+        g.appendChild(svgEl('text', {
+          x: x + 28, y: y + 22, fill: hyp ? '#475569' : '#ffffff', 'font-size': '11', 'font-weight': '700'
+        }, clip(stage.name, 12)));
+        g.appendChild(svgEl('text', {
+          x: x + 12, y: y + 40, fill: hyp ? '#64748b' : '#e2e8f0', 'font-size': '10'
+        }, clip(stage.apcfPlacement || '', 16)));
+        if (hyp) {
+          const badge = stage.badge || 'Hypothetical — Outside APCF Scope';
+          const bw = Math.min(340, 8 + badge.length * 6.4);
+          const bx = Math.max(16, x + stepW - bw);
+          const by = Math.max(8, y - 34);
+          g.appendChild(svgEl('rect', {
+            x: bx, y: by, width: bw, height: 24, rx: 12,
+            fill: '#f8fafc', stroke: '#94a3b8', 'stroke-width': '1.25', 'stroke-dasharray': '4 3'
+          }));
+          g.appendChild(svgEl('text', {
+            x: bx + bw / 2, y: by + 16, 'text-anchor': 'middle', fill: '#475569', 'font-size': '10', 'font-weight': '700'
+          }, badge));
+        }
+        svg.appendChild(g);
+      });
+      card.appendChild(svg);
+      stages.forEach(stage => {
+        const hyp = stageIsHypothetical(stage);
+        const article = document.createElement('article');
+        article.className = 'ladder-stage' + (hyp ? ' hypothetical' : '');
+        const h = document.createElement('h4');
+        h.textContent = 'Stage ' + stage.stage + ' — ' + stage.name;
+        if (hyp) {
+          const badge = document.createElement('span');
+          badge.className = 'ladder-badge';
+          badge.textContent = stage.badge || 'Hypothetical — Outside APCF Scope';
+          h.appendChild(badge);
+        }
+        article.appendChild(h);
+        if (stage.description) {
+          const p = document.createElement('p');
+          p.textContent = stage.description;
+          article.appendChild(p);
+        }
+        if (stage.humanRole) {
+          const role = document.createElement('p');
+          const k = document.createElement('span');
+          k.className = 'ladder-k';
+          k.textContent = 'Human role';
+          role.appendChild(k);
+          role.appendChild(document.createTextNode(stage.humanRole));
+          article.appendChild(role);
+        }
+        if (stage.apcfPlacement) {
+          const place = document.createElement('p');
+          const k = document.createElement('span');
+          k.className = 'ladder-k';
+          k.textContent = 'APCF placement';
+          place.appendChild(k);
+          place.appendChild(document.createTextNode(stage.apcfPlacement));
+          article.appendChild(place);
+        }
+        card.appendChild(article);
+      });
+      const transitions = arr(ladder.transitions);
+      if (transitions.length) {
+        const h = document.createElement('h4');
+        h.textContent = 'Transitions';
+        h.style.marginTop = '12px';
+        card.appendChild(h);
+        const list = document.createElement('ul');
+        list.className = 'ladder-transitions';
+        transitions.forEach(item => {
+          const li = document.createElement('li');
+          const strong = document.createElement('strong');
+          strong.textContent = item.label || '';
+          li.appendChild(strong);
+          if (item.text) li.appendChild(document.createTextNode(' ' + item.text));
+          list.appendChild(li);
+        });
+        card.appendChild(list);
+      }
+      const speculative = ladder.speculative;
+      const tiers = arr(speculative && speculative.tiers);
+      if (speculative && tiers.length) {
+        const box = document.createElement('aside');
+        box.className = 'ladder-spec';
+        const h = document.createElement('h4');
+        h.textContent = speculative.heading || 'Speculative tiers (futurism, outside APCF scope)';
+        box.appendChild(h);
+        if (speculative.note) {
+          const note = document.createElement('p');
+          note.className = 'diagram-note';
+          note.textContent = speculative.note;
+          box.appendChild(note);
+        }
+        const ol = document.createElement('ol');
+        tiers.forEach(tier => {
+          const li = document.createElement('li');
+          li.value = tier.tier || li.value;
+          const strong = document.createElement('strong');
+          strong.textContent = 'Tier ' + (tier.tier || '') + ' — ' + (tier.name || '');
+          li.appendChild(strong);
+          if (tier.description) li.appendChild(document.createTextNode(' ' + tier.description));
+          ol.appendChild(li);
+        });
+        box.appendChild(ol);
+        card.appendChild(box);
+      }
+      return card;
+    }
     function buildTopVisuals(data) {
       const frag = document.createDocumentFragment();
+      frag.appendChild(buildLadderCard(data));
       const heading = document.createElement('h2');
       heading.className = 'section-title';
       heading.textContent = 'Visual coordinator';
@@ -1837,7 +2141,7 @@
       document.getElementById('content').style.display = 'block';
       document.getElementById('clear-btn').style.display = 'inline-block';
       document.getElementById('logo-text').textContent = data.meta?.logoText || 'LexiBeacon';
-      document.getElementById('last-synced').textContent = data.meta?.lastSynced || '';
+      document.getElementById('last-synced').textContent = syncLine(data.meta, false);
 
       // Nav tabs
       const nav = document.getElementById('nav-tabs');
