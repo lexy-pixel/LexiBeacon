@@ -409,11 +409,18 @@
     .ladder-transitions li { margin: 6px 0; }
     .ladder-spec {
       margin-top: 14px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 12px 14px;
+    }
+    .ladder-spec.is-speculative,
+    .ladder-spec li.is-speculative {
+      background: #f8fafc;
       color: #64748b;
+    }
+    .ladder-spec.is-speculative {
+      border: 1px dashed #cbd5e1;
     }
     .ladder-spec h4 { color: #475569; font-size: 0.88rem; margin-bottom: 4px; }
     .ladder-spec ol { margin: 8px 0 0 18px; }
@@ -519,7 +526,7 @@
       <div class="nav-tabs" id="nav-tabs"></div>
     </div>
     <div class="topbar-right">
-      <span id="last-synced">Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.</span>
+      <span id="last-synced">Last synced: not loaded</span>
       <button class="btn primary" id="import-btn">Import Data</button>
       <button class="btn" id="clear-btn" style="display:none;">Clear</button>
       <input type="file" id="file-input" accept=".json" style="display:none;" />
@@ -1809,35 +1816,7 @@
       wrap.appendChild(right);
       return wrap;
     }
-    const DEFAULT_SYNC_LINE = 'Last Synced 2026-12-06 04:00 EST (2026-12-06T04:00:00-05:00) · Live RT-01..RT-04 CLOSED · Grok v50 65/65 PASS.';
-    const DEFAULT_LADDER = {
-      title: 'AI Progression Ladder',
-      note: 'Industry/capability framework, not the APCF internal roadmap',
-      stages: [
-        { stage: 1, name: 'Rule-Based / Narrow AI', description: 'Follows predefined rules or performs a specific task such as spam filtering, routing, or game-playing.', humanRole: 'Defines the rules and controls every action.', apcfPlacement: 'Baseline automation layer (Apps Script rules & hard-coded guards)' },
-        { stage: 2, name: 'Generative AI', description: 'Creates text, code, images, audio, or other content from prompts, then waits for further instructions.', humanRole: 'Provides prompts and decides what to do with outputs.', apcfPlacement: 'Verified Today (v1.x core)' },
-        { stage: 3, name: 'Single AI Agent', description: 'Uses memory, planning, and external tools to complete multi-step goals with limited autonomy.', humanRole: 'Sets objectives and reviews results.', apcfPlacement: 'Verified Today (v1.x Gemini skills & persistent Drive state)' },
-        { stage: 4, name: 'Multi-Agent System (MAS)', description: 'Multiple specialized agents collaborate, share information, and validate each other\'s work under orchestration.', humanRole: 'Designs workflows and handles exceptions.', apcfPlacement: 'Manual Collaboration Today -> Near-Term Target (v2.0 automated handoffs)' },
-        { stage: 5, name: 'Autonomous Organization', description: 'AI manages ongoing business functions, departments, and operational processes with minimal intervention.', humanRole: 'Establishes policy, budgets, constraints, and oversight.', apcfPlacement: 'Long-Term Vision Target (Complete Project Agency — Project-Scale Autonomous Organization)' },
-        { stage: 6, name: 'Autonomous Ecosystem', description: 'Multiple AI-driven organizations interact, negotiate, transact, and coordinate across digital and physical systems.', humanRole: 'Defines governance, compliance, and authority structures.', apcfPlacement: 'Future Multi-Project Portfolio (Early Stage 6 — Conceptual)' },
-        { stage: 7, name: 'Self-Evolving Intelligence (ASI)', description: 'Hypothetical superintelligence capable of redesigning itself, accelerating scientific discovery, and exceeding human cognitive abilities.', humanRole: 'Serves as ethical steward and establishes human values and goals.', apcfPlacement: 'Hypothetical — Outside APCF Scope', hypothetical: true, badge: 'Hypothetical — Outside APCF Scope' }
-      ],
-      transitions: [
-        { label: 'Stages 1 -> 2 (Execution -> Generation):', text: 'AI moves from following explicit instructions to generating novel outputs from context and training.' },
-        { label: 'Stages 3 -> 4 (Prompting -> Delegation):', text: 'Users stop directing every step and assign goals to autonomous agents that plan and collaborate.' },
-        { label: 'Stages 5 -> 6 (Tasks -> Operations):', text: 'AI expands from managing isolated workflows to coordinating entire organizations and external networks.' },
-        { label: 'Stage 7 (Optimization -> Invention):', text: 'Theoretical systems no longer rely on human engineers for improvement and develop new capabilities independently.' }
-      ],
-      speculative: {
-        heading: 'Speculative tiers (futurism, outside APCF scope)',
-        note: 'Futurism / Theoretical Only — Outside APCF Scope',
-        tiers: [
-          { tier: 8, name: 'Collective Superintelligence (Global Brain / Networked ASI / Hive Intelligence)', description: 'Multiple ASIs operate as a coordinated network sharing knowledge and computational resources.' },
-          { tier: 9, name: 'Cosmic-Scale Intelligence (Kardashev Scale / Dyson Sphere / Matrioshka Brain concepts)', description: 'Computation supported by stellar or galactic-scale energy resources.' },
-          { tier: 10, name: 'Post-Physical or Fundamental-Limits Intelligence', description: 'Intelligence operating near the fundamental physical limits of matter, energy, and information processing.' }
-        ]
-      }
-    };
+    const EMPTY_SYNC_LINE = 'Last synced: not loaded';
     function isTimestamp(value) {
       return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && !Number.isNaN(Date.parse(value));
     }
@@ -1866,52 +1845,53 @@
       const hour = pick('hour') === '24' ? '00' : pick('hour');
       return pick('year') + '-' + pick('month') + '-' + pick('day') + ' ' + hour + ':' + pick('minute') + ' ' + pick('timeZoneName');
     }
-    function grokClause(status) {
+    function statusClause(status) {
       if (!status || typeof status !== 'object') return '';
+      const label = status.label ? String(status.label) : '';
       const version = status.version ? String(status.version) : '';
       const passed = Number(status.passed);
       const total = Number(status.total);
       const hasCounts = Number.isFinite(passed) && Number.isFinite(total);
       const counts = hasCounts ? passed + '/' + total : '';
       const pass = hasCounts && total > 0 && passed === total ? ' PASS' : '';
-      return ('Grok ' + version + ' ' + counts + pass).replace(/\s+/g, ' ').trim();
+      return (label + ' ' + version + ' ' + counts + pass).replace(/\s+/g, ' ').trim();
     }
     function syncLine(meta, useDefault) {
-      if (!meta) return useDefault ? DEFAULT_SYNC_LINE : '';
+      if (!meta) return useDefault ? EMPTY_SYNC_LINE : 'Last synced: not in this file';
       const parts = [];
       if (isTimestamp(meta.lastSynced)) {
         const formatted = formatIndianapolis(meta.lastSynced);
-        parts.push('Last Synced ' + (formatted || meta.lastSynced) + ' (' + meta.lastSynced + ')');
+        parts.push('Last synced: ' + (formatted || meta.lastSynced) + ' (' + meta.lastSynced + ')');
       } else if (meta.lastSynced) {
         const text = String(meta.lastSynced);
-        parts.push(/^last synced/i.test(text) ? text : 'Last Synced ' + text);
+        parts.push(/^last synced/i.test(text) ? text : 'Last synced: ' + text);
       }
       if (meta.liveStatus) parts.push(String(meta.liveStatus));
-      const grok = grokClause(meta.grokStatus);
-      if (grok) parts.push(grok);
-      if (!parts.length) return useDefault ? DEFAULT_SYNC_LINE : '';
+      const status = statusClause(meta.grokStatus);
+      if (status) parts.push(status);
+      if (!parts.length) return useDefault ? EMPTY_SYNC_LINE : 'Last synced: not in this file';
       return parts.join(' · ');
     }
     function ladderOf(data) {
-      if (!data) return DEFAULT_LADDER;
-      if (data.aiProgressionLadder && typeof data.aiProgressionLadder === 'object') return data.aiProgressionLadder;
-      return null;
+      if (!data || !data.aiProgressionLadder || typeof data.aiProgressionLadder !== 'object') return null;
+      return data.aiProgressionLadder;
     }
     function stageIsHypothetical(stage) {
-      if (!stage) return false;
-      if (stage.hypothetical || stage.badge) return true;
-      return /outside apcf scope/i.test(String(stage.apcfPlacement || '') + ' ' + String(stage.name || ''));
+      return !!(stage && stage.hypothetical === true);
+    }
+    function stagePlacement(stage) {
+      if (!stage || stage.placement == null || stage.placement === '') return '';
+      return String(stage.placement);
     }
     function buildLadderCard(data) {
       const ladder = ladderOf(data);
-      const card = cardShell(
-        (ladder && ladder.title) || 'AI Progression Ladder',
-        (ladder && ladder.note) || 'Industry/capability framework, not the APCF internal roadmap'
-      );
+      const card = cardShell('AI Progression Ladder', 'Import your JSON to see this chart.');
       if (!ladder) {
-        card.appendChild(emptyBox('No AI progression ladder in this package. Add aiProgressionLadder to the imported JSON.'));
+        card.appendChild(emptyBox('Import your JSON to see this chart.'));
         return card;
       }
+      if (ladder.title) card.querySelector('h3').textContent = String(ladder.title);
+      if (ladder.note) card.querySelector('.diagram-note').textContent = String(ladder.note);
       const stages = arr(ladder.stages);
       if (!stages.length) {
         card.appendChild(emptyBox('The AI progression ladder in this package has no stages.'));
@@ -1930,7 +1910,7 @@
         const y = height - 70 - index * 62;
         const color = hyp ? '#e2e8f0' : colors[index % colors.length];
         const g = svgEl('g', null);
-        g.appendChild(svgEl('title', null, 'Stage ' + stage.stage + '. ' + stage.name + '. ' + (stage.description || '') + ' Human role: ' + (stage.humanRole || '') + ' APCF placement: ' + (stage.apcfPlacement || '')));
+        g.appendChild(svgEl('title', null, 'Stage ' + stage.stage + '. ' + stage.name + '. ' + (stage.description || '') + ' Human role: ' + (stage.humanRole || '') + ' Placement: ' + stagePlacement(stage)));
         if (index > 0) {
           const prevX = 28 + (index - 1) * 132;
           const prevY = height - 70 - (index - 1) * 62;
@@ -1958,9 +1938,9 @@
         }, clip(stage.name, 12)));
         g.appendChild(svgEl('text', {
           x: x + 12, y: y + 40, fill: hyp ? '#64748b' : '#e2e8f0', 'font-size': '10'
-        }, clip(stage.apcfPlacement || '', 16)));
-        if (hyp) {
-          const badge = stage.badge || 'Hypothetical — Outside APCF Scope';
+        }, clip(stagePlacement(stage), 16)));
+        if (hyp && stage.badge) {
+          const badge = String(stage.badge);
           const bw = Math.min(340, 8 + badge.length * 6.4);
           const bx = Math.max(16, x + stepW - bw);
           const by = Math.max(8, y - 34);
@@ -1981,10 +1961,10 @@
         article.className = 'ladder-stage' + (hyp ? ' hypothetical' : '');
         const h = document.createElement('h4');
         h.textContent = 'Stage ' + stage.stage + ' — ' + stage.name;
-        if (hyp) {
+        if (stage.badge) {
           const badge = document.createElement('span');
           badge.className = 'ladder-badge';
-          badge.textContent = stage.badge || 'Hypothetical — Outside APCF Scope';
+          badge.textContent = String(stage.badge);
           h.appendChild(badge);
         }
         article.appendChild(h);
@@ -2002,13 +1982,13 @@
           role.appendChild(document.createTextNode(stage.humanRole));
           article.appendChild(role);
         }
-        if (stage.apcfPlacement) {
+        if (stagePlacement(stage)) {
           const place = document.createElement('p');
           const k = document.createElement('span');
           k.className = 'ladder-k';
-          k.textContent = 'APCF placement';
+          k.textContent = 'Placement';
           place.appendChild(k);
-          place.appendChild(document.createTextNode(stage.apcfPlacement));
+          place.appendChild(document.createTextNode(stagePlacement(stage)));
           article.appendChild(place);
         }
         card.appendChild(article);
@@ -2035,9 +2015,10 @@
       const tiers = arr(speculative && speculative.tiers);
       if (speculative && tiers.length) {
         const box = document.createElement('aside');
-        box.className = 'ladder-spec';
+        const marked = speculative.speculative === true || tiers.some(tier => tier && tier.speculative === true);
+        box.className = 'ladder-spec' + (marked ? ' is-speculative' : '');
         const h = document.createElement('h4');
-        h.textContent = speculative.heading || 'Speculative tiers (futurism, outside APCF scope)';
+        h.textContent = speculative.heading ? String(speculative.heading) : 'Additional tiers';
         box.appendChild(h);
         if (speculative.note) {
           const note = document.createElement('p');
@@ -2048,6 +2029,7 @@
         const ol = document.createElement('ol');
         tiers.forEach(tier => {
           const li = document.createElement('li');
+          if (tier.speculative === true) li.className = 'is-speculative';
           li.value = tier.tier || li.value;
           const strong = document.createElement('strong');
           strong.textContent = 'Tier ' + (tier.tier || '') + ' — ' + (tier.name || '');
